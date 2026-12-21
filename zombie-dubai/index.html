@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>زومبي دبي</title>
+<meta name="claude:search" content="A first-person zombie shooter set in an abandoned shopping mall, playable on a phone with a touch joystick. Cartoon zombies of everyday people chase, jump at and bite the player while the weapon auto-aims and fires. Neon-lit shops, a flashlight and blood on the screen when bitten.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root{--acc:#ff7a1a;--ink:#fff;--bad:#e3263a;--ok:#3ee08a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;background:#07060c;color:var(--ink);font-family:Cairo,system-ui,sans-serif;touch-action:none}
+canvas{display:block}
+#c{position:fixed;inset:0;width:100%;height:100%}
+#blood{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#menu{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:radial-gradient(circle at 50% 35%,#3a1d52 0,#140b1f 55%,#07060c 100%)}
+#menu .box{text-align:center;padding:24px;max-width:560px}
+#menu h1{font-size:clamp(40px,9vw,72px);line-height:1.05;font-weight:900;color:#b6ff5c;text-shadow:0 0 24px #6bff2a88,0 4px 0 #2b4d0e}
+#menu p{font-size:16px;opacity:.85;margin:10px 0 22px}
+#menu button,.btn{font:900 20px Cairo,sans-serif;color:#1b0f00;background:var(--acc);border:0;border-radius:16px;padding:14px 40px;min-height:48px;cursor:pointer;box-shadow:0 6px 0 #9a3f00}
+#menu button:disabled{opacity:.5}
+#bar{height:8px;background:#ffffff22;border-radius:8px;margin:0 auto 18px;max-width:320px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#b6ff5c;transition:width .2s}
+#load{font-size:14px;opacity:.75;margin-bottom:10px}
+#hint{font-size:13px;opacity:.6;margin-top:16px}
+</style>
+<div id="menu"><div class="box">
+<h1>زومبي دبي</h1>
+<p>المول اتملى زومبي. لف في المحلات وخلّص عليهم قبل ما يعضّوك.</p>
+<div id="load">بيحمّل المحرك…</div><div id="err" style="font-size:12px;color:#ff8a8a;direction:ltr;margin-bottom:8px;white-space:pre-wrap"></div>
+<div id="bar"><i></i></div>
+<button id="start" disabled>ابدأ</button>
+<div id="hint">الشمال: امشي · اليمين: اسحب عشان تلف · السلاح بيضرب لوحده لما المؤشر يمسك زومبي</div>
+</div></div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}
+#hp{position:absolute;top:max(12px,env(safe-area-inset-top));right:16px;width:min(40vw,260px)}
+#hp b{font-size:13px}
+#hp .t{height:12px;background:#ffffff22;border-radius:8px;overflow:hidden;margin-top:4px}
+#hp .t i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#e3263a,#ff7a1a);transition:width .2s}
+#stats{position:absolute;top:max(12px,env(safe-area-inset-top));left:16px;text-align:left;font-size:14px;line-height:1.4;text-shadow:0 1px 3px #000}
+#reticle{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border:3px solid #ffffff88;border-radius:50%;transition:border-color .1s}
+#reticle::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff}
+#reticle.lock{border-color:#ff3b3b;box-shadow:0 0 12px #ff3b3b}
+#wbtn{position:absolute;left:16px;bottom:max(16px,env(safe-area-inset-bottom));pointer-events:auto;font:900 15px Cairo,sans-serif;background:#000a;color:#fff;border:2px solid var(--acc);border-radius:14px;padding:10px 16px;min-height:48px}
+#msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:clamp(22px,5vw,38px);font-weight:900;text-align:center;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .4s}
+#ammo{position:absolute;right:20px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 62px);font:600 18px Cairo,sans-serif;color:#fff;text-shadow:0 2px 4px #000;direction:ltr;pointer-events:none}
+#ammo b{font-size:34px;font-weight:900}
+#ammo.low b{color:#ff5a3c}
+#rbtn{position:absolute;right:16px;bottom:max(16px,env(safe-area-inset-bottom));pointer-events:auto;font:900 15px Cairo,sans-serif;background:#000a;color:#fff;border:2px solid var(--acc);border-radius:14px;padding:10px 18px;min-height:48px}
+#joy{position:absolute;width:120px;height:120px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff11;display:none}
+#joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#ffffff55}
+#rot{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:#07060cee;text-align:center;font-size:20px;padding:24px}
+@media (orientation:portrait) and (max-width:700px){#rot.on{display:grid}}
+#over{position:fixed;inset:0;z-index:25;display:none;place-items:center;background:#300008cc;text-align:center}
+#over h2{font-size:clamp(34px,8vw,60px);font-weight:900;color:#ff5b6b;margin-bottom:8px}
+#over p{margin-bottom:18px}
+</style>
+<canvas id="c"></canvas>
+<canvas id="blood"></canvas>
+<div id="hud">
+  <div id="hp"><b>الصحة</b><div class="t"><i></i></div></div>
+  <div id="stats"></div>
+  <div id="reticle"></div>
+  <div id="msg"></div>
+  <div id="joy"><i></i></div>
+  <button id="wbtn">رشاش صغير ⟳</button>
+  <div id="ammo"></div>
+  <button id="rbtn">↻ خزنة</button>
+</div>
+<div id="rot">لف الموبايل بالعرض عشان تلعب أحسن</div>
+<div id="over"><div><h2>اتعضّيت!</h2><p id="overtxt"></p><button class="btn" id="again">العب تاني</button></div></div>
+
+<script>
+window.__err=function(m){var e=document.getElementById('err');if(e)e.textContent+=m+'\n';};
+window.addEventListener('error',function(e){__err('JS: '+(e.message||e.type)+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:''));},true);
+window.addEventListener('unhandledrejection',function(e){__err('P: '+(e.reason&&(e.reason.message||e.reason)));});
+setTimeout(function(){if(!window.__gameStarted)__err('game.js لسه ما اشتغلش (ممكن المتصفح قديم أو النت بطيء)');},20000);
+</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
