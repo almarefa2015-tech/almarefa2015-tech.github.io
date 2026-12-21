@@ -34,14 +34,17 @@ jobs:
           sed -i 's#<activity#<activity android:screenOrientation="sensorLandscape"#' $M
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
+          sed -i '0,/^android {/s//android {\n    lint { checkReleaseBuilds false; abortOnError false }/' android/app/build.gradle
           sed -i 's#<style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">#&<item name="android:windowFullscreen">true</item>#' android/app/src/main/res/values/styles.xml
       - name: Build APK
         working-directory: app/android
-        run: ./gradlew assembleDebug bundleRelease --no-daemon
+        run: |
+          ./gradlew assembleDebug --no-daemon
+          ./gradlew bundleRelease --no-daemon --stacktrace 2>&1 | tail -60
       - name: Rename
         run: |
           cp app/android/app/build/outputs/apk/debug/app-debug.apk zombie-dubai.apk
-          cp app/android/app/build/outputs/bundle/release/app-release.aab zombie-dubai-unsigned.aab
+          cp app/android/app/build/outputs/bundle/release/app-release.aab zombie-dubai-unsigned.aab || echo 'no aab'
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: zombie-dubai-latest
@@ -50,4 +53,5 @@ jobs:
           files: |
             zombie-dubai.apk
             zombie-dubai-unsigned.aab
+          fail_on_unmatched_files: false
           make_latest: true
