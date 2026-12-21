@@ -32,16 +32,22 @@ jobs:
           npx cap sync android
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<activity#<activity android:screenOrientation="sensorLandscape"#' $M
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
           sed -i 's#<style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">#&<item name="android:windowFullscreen">true</item>#' android/app/src/main/res/values/styles.xml
       - name: Build APK
         working-directory: app/android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug bundleRelease --no-daemon
       - name: Rename
-        run: cp app/android/app/build/outputs/apk/debug/app-debug.apk zombie-dubai.apk
+        run: |
+          cp app/android/app/build/outputs/apk/debug/app-debug.apk zombie-dubai.apk
+          cp app/android/app/build/outputs/bundle/release/app-release.aab zombie-dubai-unsigned.aab
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: zombie-dubai-latest
           name: زومبي دبي — Android APK
           body: نسخة أندرويد من لعبة زومبي دبي. نزّل ملف zombie-dubai.apk على الموبايل وثبّته.
-          files: zombie-dubai.apk
+          files: |
+            zombie-dubai.apk
+            zombie-dubai-unsigned.aab
           make_latest: true
