@@ -20,7 +20,7 @@ jobs:
           mkdir -p app/www && cp -r zombie-dubai/* app/www/
           rm -f app/www/privacy.html
           cd app && npm init -y >/dev/null
-          npm i three@0.170.0 @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm i three@0.170.0 @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor-community/admob@7.2.0
           mkdir -p www/lib && cp node_modules/three/build/three.module.js www/lib/ && cp -r node_modules/three/examples/jsm www/lib/jsm
           sed -i 's#https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js#./lib/three.module.js#; s#https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/#./lib/jsm/#' www/index.html
           grep -n importmap -A2 www/index.html
@@ -34,6 +34,8 @@ jobs:
           cp -r ../zombie-dubai-android-res/* android/app/src/main/res/
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<activity#<activity android:screenOrientation="sensorLandscape"#' $M
+          sed -i 's#</application>#<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-2190356904946294~9924909591"/></application>#' $M
+          grep -n 'APPLICATION_ID' $M
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
           sed -i '0,/^android {/s//android {\n    lint { checkReleaseBuilds false; abortOnError false }/' android/app/build.gradle

@@ -842,6 +842,33 @@ const hpBar = document.querySelector('#hp .t i'), stats = document.getElementByI
 function updateHud() { hpBar.style.width = player.hp + '%'; const alive = zombies.filter(z => !z.dead).length + spawnQueue + specialQueue.length + pendingDrops.length; stats.textContent = `الموجة ${wave} · فاضل ${alive} زومبي · قتلت ${kills}`; }
 let msgT = 0; function say(t, d = 2.2) { msg.textContent = t; msg.style.opacity = 1; msgT = d; }
 
+// ---------- ads (AdMob through Capacitor; nothing shows on the web) ----------
+const ADS = { inter: 'ca-app-pub-2190356904946294/5597817624', reward: 'ca-app-pub-2190356904946294/7298746255' };
+const AdMob = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.AdMob : null;
+let adsReady = false, interLoaded = false, rewardLoaded = false, lastInter = 0, rewarded = false, revived = false;
+async function initAds() {
+  if (!AdMob || adsReady) return;
+  try {
+    await AdMob.initialize({ maxAdContentRating: 'T' }); adsReady = true;
+    AdMob.addListener('onRewardedVideoAdReward', () => { rewarded = true; });
+    AdMob.addListener('onRewardedVideoAdDismissed', () => { if (rewarded) revive(); rewarded = false; loadReward(); });
+    loadInter(); loadReward();
+  } catch (e) { adsReady = false; }
+}
+async function loadInter() { try { await AdMob.prepareInterstitial({ adId: ADS.inter }); interLoaded = true; } catch { interLoaded = false; setTimeout(loadInter, 45000); } }
+async function loadReward() { try { await AdMob.prepareRewardVideoAd({ adId: ADS.reward }); rewardLoaded = true; } catch { rewardLoaded = false; setTimeout(loadReward, 45000); } updateRevive(); }
+async function showInter() {
+  if (!adsReady || !interLoaded || performance.now() - lastInter < 150000) return; // at most one every 2.5 minutes
+  interLoaded = false; lastInter = performance.now(); try { await AdMob.showInterstitial(); } catch {} loadInter();
+}
+function updateRevive() { const b = document.getElementById('revive'); if (b) b.style.display = adsReady && rewardLoaded && !revived && !player.alive ? 'inline-block' : 'none'; }
+async function watchToRevive() { if (!adsReady || !rewardLoaded || revived) return; rewardLoaded = false; rewarded = false; updateRevive(); try { await AdMob.showRewardVideoAd(); } catch { loadReward(); } }
+function revive() {
+  revived = true; player.hp = 100; player.alive = true; document.getElementById('over').style.display = 'none';
+  for (const z of zombies) if (!z.dead && z.pos.distanceTo(player.pos) < 7) z.damage(99999, 'body'); // shockwave clears the zombies around you
+  player.shake = 0.6; say('رجعت للحياة! كمّل', 2); updateHud();
+}
+
 // ---------- waves ----------
 // zombies come from every direction, mostly from where the player is NOT looking
 function spawnPoint() {
@@ -955,16 +982,17 @@ function updateSpawns(dt) {
   for (let i = 0; i < g; i++) { const z = new Zombie(types[Math.floor(Math.random() * types.length)], base.clone().add(new THREE.Vector3(rnd(-2, 2), 0, rnd(-2, 2)))); z.state = 'chase'; zombies.push(z); }
   spawnQueue -= g; spawnT = rnd(2.5, 5) * Math.max(0.5, 1 - wave * 0.07); updateHud();
 }
-function gameOver() { player.alive = false; document.getElementById('overtxt').textContent = `وصلت للموجة ${wave} وقتلت ${kills} زومبي`; let rated = false; try { rated = !!localStorage.getItem('zd_rated'); } catch {} document.getElementById('rate').style.display = wave >= 3 && !rated ? 'block' : 'none'; setTimeout(() => document.getElementById('over').style.display = 'grid', 900); }
+function gameOver() { player.alive = false; document.getElementById('overtxt').textContent = `وصلت للموجة ${wave} وقتلت ${kills} زومبي`; let rated = false; try { rated = !!localStorage.getItem('zd_rated'); } catch {} document.getElementById('rate').style.display = wave >= 3 && !rated ? 'block' : 'none'; setTimeout(updateRevive, 950); setTimeout(() => document.getElementById('over').style.display = 'grid', 900); }
 function restart() {
   for (let i = 0; i < WEAPONS.length; i++) { ammo[i] = WEAPONS[i].mag; reserve[i] = WEAPONS[i].mag * 3; } reloadT = 0; for (const a of ammoBoxes) scene.remove(a.g); ammoBoxes.length = 0;
   for (const z of zombies) scene.remove(z.obj); zombies.length = 0; for (const p of projectiles) scene.remove(p.o); projectiles.length = 0; for (const h of hazards) scene.remove(h.g || h.l); hazards.length = 0; specialQueue = []; pendingDrops = []; toxicT = 0; for (const s of shards) scene.remove(s.m); shards.length = 0; for (const h of holes) scene.remove(h); holes.length = 0;
-  wave = 0; kills = 0; player.hp = 100; player.alive = true; player.yaw = 0; player.pitch = 0;
+  revived = false; wave = 0; kills = 0; player.hp = 100; player.alive = true; player.yaw = 0; player.pitch = 0;
   const s = MAP.findIndex(r => r.includes('@')); player.pos.copy(centerOf(MAP[s].indexOf('@'), s)); player.safe.copy(player.pos);
   for (const m of medkits) { m.taken = false; m.g.visible = true; }
   drops.length = 0; document.getElementById('over').style.display = 'none'; nextWave();
 }
-document.getElementById('again').addEventListener('click', restart);
+document.getElementById('again').addEventListener('click', () => { showInter(); restart(); });
+document.getElementById('revive').addEventListener('click', watchToRevive);
 document.getElementById('ratebtn').addEventListener('click', () => { try { localStorage.setItem('zd_rated', '1'); } catch {} document.getElementById('rate').style.display = 'none'; });
 
 // ---------- loop ----------
@@ -999,7 +1027,7 @@ function tick() {
     if (gun) { const W = WEAPONS[weaponIdx]; const rl = reloadT > 0 ? Math.sin(Math.PI * (1 - reloadT / W.reload)) : 0; gun.position.z = gunKick * 1.5; gun.rotation.x = gunKick * 3 - rl * 0.9; gun.rotation.z = rl * 0.5; gun.position.y = Math.sin(player.bob * 0.5) * 0.008 - rl * 0.22; }
     muzzleLight.intensity = Math.max(0, muzzleLight.intensity - dt * 400); if (muzzleLight.intensity < 1) flashSprite.visible = false;
     for (const l of neonLights) if (Math.random() < 0.01) l.intensity = l.intensity > 2 ? 1 : 14;
-    if (spawnQueue <= 0 && !specialQueue.length && !pendingDrops.length && zombies.length && zombies.every(z => z.dead) && player.alive && !paused) { paused = true; say('المكان نضف! استعد للموجة الجاية', 2.5); setTimeout(() => { paused = false; nextWave(); }, 3000); }
+    if (spawnQueue <= 0 && !specialQueue.length && !pendingDrops.length && zombies.length && zombies.every(z => z.dead) && player.alive && !paused) { paused = true; say('المكان نضف! استعد للموجة الجاية', 2.5); if (wave % 3 === 0) setTimeout(showInter, 1200); setTimeout(() => { paused = false; nextWave(); }, 3000); }
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) msg.style.opacity = 0; }
     if (Math.random() < 0.1) updateHud();
     drawBlood(dt);
@@ -1012,7 +1040,7 @@ resize();
 document.fonts?.load('900 64px Cairo').finally(() => { buildLevel(); camera.position.set(player.pos.x, 1.62, player.pos.z); camera.rotation.set(0, player.yaw, 0); });
 loadAll().catch(err => { document.getElementById('load').textContent = 'حصلت مشكلة في التحميل: ' + err.message; });
 document.getElementById('start').addEventListener('click', async () => {
-  initAudio(); try { await document.documentElement.requestFullscreen?.(); } catch {}
+  initAudio(); initAds(); try { await document.documentElement.requestFullscreen?.(); } catch {}
   try { await screen.orientation?.lock?.('landscape'); } catch {}
   document.getElementById('menu').style.display = 'none'; document.getElementById('hud').style.display = 'block';
   equip(0); started = true; restart(); resize();
