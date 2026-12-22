@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['zombie-dubai/**', '.github/workflows/zombie-dubai-android.yml']
+    paths: ['zombie-dubai/**', 'zombie-dubai-android-res/**', '.github/workflows/zombie-dubai-android.yml']
 permissions:
   contents: write
 jobs:
@@ -30,6 +30,8 @@ jobs:
           npx cap init "زومبي دبي" com.nilesafe.zombiedubai --web-dir www
           npx cap add android
           npx cap sync android
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          cp -r ../zombie-dubai-android-res/* android/app/src/main/res/
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<activity#<activity android:screenOrientation="sensorLandscape"#' $M
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
