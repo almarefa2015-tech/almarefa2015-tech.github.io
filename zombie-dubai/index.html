@@ -25,26 +25,27 @@ canvas{display:block}
 #menu .scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000001f 2px 3px)}
 @keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}100%{transform:translate(1%,3%)}}
 #menu .panel{position:absolute;top:0;bottom:0;right:0;width:min(46vw,560px);display:flex;flex-direction:column;justify-content:center;padding:0 clamp(24px,5vw,72px) 44px;gap:4px}
-#menu .tag{margin-top:24px;font:600 clamp(11px,1.4vw,14px) Oswald,sans-serif;letter-spacing:.55em;color:#c41c24;direction:ltr;text-align:right;opacity:.9}
-#menu h1{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:clamp(44px,min(8.5vw,19vh),118px);line-height:1.05;white-space:nowrap;color:#e8e1cf;filter:url(#rough);text-shadow:0 6px 30px #000;margin:4px 0 2px;animation:flick 6s infinite}
-#menu h1 span{color:#b5121b;text-shadow:0 0 28px #b5121b66,0 6px 30px #000}
-@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.55}94%{opacity:1}96%{opacity:.7}97%{opacity:1}}
-#menu .line{height:2px;width:120px;background:linear-gradient(270deg,#b5121b,transparent);margin:min(8px,1.5vh) 0 min(12px,2.5vh)}
-#menu .sub{font:600 clamp(12px,min(1.6vw,3.4vh),16px)/1.6 Cairo,sans-serif;color:#b9b2a4;max-width:420px;margin-bottom:min(22px,4vh)}
+#menu .tag{margin-top:24px;font:600 clamp(11px,1.4vw,14px) Oswald,sans-serif;letter-spacing:.55em;color:#ffd0f5;direction:ltr;text-align:right;text-shadow:0 0 4px #fff,0 0 10px #c13bff,0 0 22px #c13bff,0 0 40px #c13bff}
+#menu h1{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:clamp(44px,min(8.5vw,19vh),118px);line-height:1.05;white-space:nowrap;margin:4px 0 2px;color:#e7a6ff;text-shadow:0 0 2px #fff6,0 0 10px #c13bff,0 0 22px #c13bff,0 0 44px #c13bff,0 0 80px #c13bffaa;animation:neonP 7s infinite}
+#menu h1 span{color:#ff7d92;text-shadow:0 0 2px #fff6,0 0 10px #ff2a4d,0 0 22px #ff2a4d,0 0 44px #ff2a4d,0 0 80px #ff2a4daa;animation:neonR 5s infinite}
+@keyframes neonP{0%,88%,100%{opacity:1}89%{opacity:.35}90%{opacity:1}92%{opacity:.5}93%{opacity:1}}
+@keyframes neonR{0%,60%,100%{opacity:1}61%{opacity:.25}62%{opacity:.9}63%{opacity:.3}64%{opacity:1}}
+#menu .line{height:2px;width:150px;background:linear-gradient(270deg,#ff2a4d,#c13bff);box-shadow:0 0 8px #ff2a4d,0 0 16px #c13bff;margin:min(8px,1.5vh) 0 min(12px,2.5vh)}
+#menu .sub{font:600 clamp(12px,min(1.6vw,3.4vh),16px)/1.6 Cairo,sans-serif;color:#ffc9ea;text-shadow:0 0 6px #ff4fb0aa,0 0 14px #c13bff77;max-width:420px;margin-bottom:min(22px,4vh)}
 #menu button{font-family:Cairo,sans-serif;cursor:pointer;border:0;color:#fff;display:flex;align-items:center;justify-content:space-between;width:min(100%,340px);min-height:clamp(42px,11vh,54px);padding:0 22px;transition:transform .15s,background .2s,box-shadow .2s}
-#menu .primary{font-weight:900;font-size:19px;background:linear-gradient(90deg,#7d0a10,#c41c24);clip-path:polygon(0 0,100% 0,100% 70%,94% 100%,0 100%);box-shadow:0 10px 30px #c41c2433}
-#menu .primary:not(:disabled):hover,#menu .primary:not(:disabled):active{transform:translateX(-4px);box-shadow:0 10px 40px #c41c2477}
-#menu .primary:disabled{background:#1b1719;color:#6d6560;cursor:default}
+#menu .primary{font-weight:900;font-size:19px;background:#ff2a4d14;border:2px solid #ff2a4d;border-radius:10px;color:#ff9aab;text-shadow:0 0 3px #fff8,0 0 10px #ff2a4d,0 0 20px #ff2a4d;box-shadow:0 0 8px #ff2a4d,0 0 22px #ff2a4d88,inset 0 0 14px #ff2a4d66}
+#menu .primary:not(:disabled):hover,#menu .primary:not(:disabled):active{transform:translateX(-4px);background:#ff2a4d2a;box-shadow:0 0 12px #ff2a4d,0 0 36px #ff2a4d,inset 0 0 20px #ff2a4d88}
+#menu .primary:disabled{border-color:#5a2a3a;color:#8a5a6a;text-shadow:none;box-shadow:none;background:#0006;cursor:default}
 #menu .primary i{font-style:normal;font-size:14px;opacity:.85}
-#menu .ghost{font-weight:600;font-size:15px;background:#ffffff08;border-right:2px solid #ffffff30;margin-top:min(10px,2vh);color:#cfc8ba}
-#menu .ghost:hover{background:#ffffff14;border-right-color:#c41c24}
-#how{position:fixed;left:clamp(24px,5vw,72px);top:50%;transform:translateY(-50%);margin:0;width:min(40vw,360px);font:600 13px/1.9 Cairo,sans-serif;color:#a9a296;background:#0008;border-right:2px solid #c41c24;padding:10px 16px}
-#how b{color:#e8e1cf}
+#menu .ghost{font-weight:600;font-size:15px;background:#c13bff12;border:2px solid #c13bff;border-radius:10px;margin-top:min(12px,2vh);color:#dca0ff;text-shadow:0 0 3px #fff8,0 0 10px #c13bff;box-shadow:0 0 8px #c13bff,0 0 20px #c13bff66,inset 0 0 12px #c13bff55}
+#menu .ghost:hover{background:#c13bff2a}
+#how{position:fixed;left:clamp(24px,5vw,72px);top:50%;transform:translateY(-50%);margin:0;width:min(40vw,360px);font:600 13px/1.9 Cairo,sans-serif;color:#ffd6f0;background:#0a0410cc;border:2px solid #c13bff;border-radius:12px;box-shadow:0 0 10px #c13bff,0 0 26px #c13bff66,inset 0 0 14px #c13bff44;padding:12px 18px;text-shadow:0 0 6px #ff4fb066}
+#how b{color:#fff;text-shadow:0 0 4px #fff,0 0 10px #ff2a4d}
 #menu .foot{position:absolute;left:0;right:0;bottom:0;padding:0 clamp(24px,5vw,72px) max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:16px;direction:rtl}
-#load{font:600 12px Cairo,sans-serif;color:#8d867a;white-space:nowrap;min-width:150px}
+#load{font:600 12px Cairo,sans-serif;color:#ffc9ea;text-shadow:0 0 6px #ff4fb0,0 0 12px #c13bff;white-space:nowrap;min-width:150px}
 #bar{flex:1;height:3px;background:#ffffff12;overflow:hidden}
-#bar i{display:block;height:100%;width:0;background:linear-gradient(270deg,#ff3a3a,#8a0d14);box-shadow:0 0 10px #ff2a2a;transition:width .3s}
-#menu .ver{font:500 11px Oswald,sans-serif;letter-spacing:.2em;color:#5d574f;direction:ltr}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(270deg,#ff2a4d,#c13bff);box-shadow:0 0 8px #ff2a4d,0 0 16px #c13bff;transition:width .3s}
+#menu .ver{font:500 11px Oswald,sans-serif;letter-spacing:.2em;color:#d9a8ff;text-shadow:0 0 6px #c13bff;direction:ltr}
 #err{position:absolute;bottom:40px;left:clamp(24px,5vw,72px);right:clamp(24px,5vw,72px);font-size:12px;color:#ff8a8a;direction:ltr;white-space:pre-wrap}
 @media (max-width:700px),(orientation:portrait){#menu .panel{width:100%;left:0}#menu{background:linear-gradient(0deg,#050407 0%,#050407dd 45%,#05040755 100%)}}
 </style>
@@ -85,9 +86,9 @@ canvas{display:block}
 #rot{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:#07060cee;text-align:center;font-size:20px;padding:24px}
 @media (orientation:portrait) and (max-width:700px){#rot.on{display:grid}}
 #over{position:fixed;inset:0;z-index:25;display:none;place-items:center;background:radial-gradient(ellipse,#3a0006cc,#000e);text-align:center}
-#over h2{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:clamp(48px,10vw,96px);color:#c41c24;filter:url(#rough);text-shadow:0 0 30px #c41c2466;margin-bottom:8px}
-.btn{font:900 18px Cairo,sans-serif;color:#fff;background:linear-gradient(90deg,#7d0a10,#c41c24);border:0;clip-path:polygon(0 0,100% 0,100% 70%,94% 100%,0 100%);padding:14px 48px;min-height:52px;cursor:pointer}
-#over p{margin-bottom:18px}
+#over h2{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:clamp(48px,10vw,96px);color:#ff7d92;text-shadow:0 0 2px #fff6,0 0 12px #ff2a4d,0 0 28px #ff2a4d,0 0 60px #ff2a4d;animation:neonR 5s infinite;margin-bottom:8px}
+.btn{font:900 18px Cairo,sans-serif;color:#ffe3e8;background:#ff2a4d14;border:2px solid #ff2a4d;border-radius:10px;text-shadow:0 0 4px #fff,0 0 10px #ff2a4d;box-shadow:0 0 8px #ff2a4d,0 0 22px #ff2a4d88,inset 0 0 14px #ff2a4d66;padding:12px 44px;min-height:52px;cursor:pointer}
+#over p{margin-bottom:18px;color:#ffc9ea;text-shadow:0 0 6px #ff4fb0,0 0 14px #c13bff}
 </style>
 <canvas id="c"></canvas>
 <canvas id="blood"></canvas>
@@ -102,7 +103,7 @@ canvas{display:block}
   <button id="rbtn">↻ خزنة</button>
 </div>
 <div id="rot">لف الموبايل بالعرض عشان تلعب أحسن</div>
-<div id="over"><div><h2>اتعضّيت!</h2><p id="overtxt"></p><button class="btn" id="revive" style="display:none;margin-left:10px;background:#1fa35a">🎬 اتفرّج على إعلان وكمّل</button><button class="btn" id="again">العب تاني</button><div id="rate" style="display:none;margin-top:18px"><div style="font-size:30px;color:#ffc83d;letter-spacing:4px">★★★★★</div><p>قيّمنا في جوجل إذا أعجبتك اللعبة</p><a class="btn" id="ratebtn" href="https://play.google.com/store/apps/details?id=com.nilesafe.zombiedubai" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">قيّم اللعبة</a></div></div></div>
+<div id="over"><div><h2>اتعضّيت!</h2><p id="overtxt"></p><button class="btn" id="revive" style="display:none;margin-left:10px;border-color:#c13bff;background:#c13bff14;text-shadow:0 0 4px #fff,0 0 10px #c13bff;box-shadow:0 0 8px #c13bff,0 0 22px #c13bff88,inset 0 0 14px #c13bff66">🎬 اتفرّج على إعلان وكمّل</button><button class="btn" id="again">العب تاني</button><div id="rate" style="display:none;margin-top:18px"><div style="font-size:30px;color:#ffc83d;letter-spacing:4px">★★★★★</div><p>قيّمنا في جوجل إذا أعجبتك اللعبة</p><a class="btn" id="ratebtn" href="https://play.google.com/store/apps/details?id=com.nilesafe.zombiedubai" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">قيّم اللعبة</a></div></div></div>
 
 <script>
 window.__err=function(m){var e=document.getElementById('err');if(e)e.textContent+=m+'\n';};
