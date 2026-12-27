@@ -125,7 +125,9 @@ const wallTex = canvasTex(256, 256, (g, w, h) => {
 }, [1, 1]);
 
 const texLoader = new THREE.TextureLoader();
-function texL(f, rep) { const t = texLoader.load('tex/' + f); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; }
+const TEXB = { 'ceiling.webp': '086e74b2cf63d931abefdce181d6ab43', 'facade.webp': 'd2734b0564c4611a1d2013be4a2a55bf', 'facade_glow.webp': '32978abb385943b1f4e4f6200fec46de', 'marble.webp': '1433a52903ed226d4fb4e17764a2dd29', 'palm.webp': '229a4040e71df8767c7db8423160fa28' };
+const ON_ART = !(/github\.io$|^localhost$|^127\./.test(location.hostname) || location.protocol === 'file:');
+function texL(f, rep) { const t = texLoader.load(ON_ART && TEXB[f] ? '/_blob/' + TEXB[f] : 'tex/' + f); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; }
 floorTex.H = texL('marble.webp', [2, 2]);
 const HH = 10.5;                       // atrium height (two storeys + glass dome)
 const isHall = (c, r) => at(c, r) !== '#' && ((c >= 7 && c <= 11 && r >= 1 && r <= 15) || (r >= 7 && r <= 9 && c >= 1 && c <= 17) || r === 16);
