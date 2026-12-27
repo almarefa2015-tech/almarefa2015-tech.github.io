@@ -24,6 +24,11 @@ jobs:
           mkdir -p www/lib && cp node_modules/three/build/three.module.js www/lib/ && cp -r node_modules/three/examples/jsm www/lib/jsm
           sed -i 's#https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js#./lib/three.module.js#; s#https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/#./lib/jsm/#' www/index.html
           grep -n importmap -A2 www/index.html
+          npm i @fontsource/lalezar @fontsource/cairo @fontsource/oswald
+          mkdir -p www/lib/fonts && for f in lalezar cairo oswald; do cp -r node_modules/@fontsource/$f www/lib/fonts/; done
+          F='<link rel="stylesheet" href="lib/fonts/lalezar/400.css"><link rel="stylesheet" href="lib/fonts/cairo/600.css"><link rel="stylesheet" href="lib/fonts/cairo/900.css"><link rel="stylesheet" href="lib/fonts/oswald/500.css"><link rel="stylesheet" href="lib/fonts/oswald/600.css">'
+          sed -i "s#<link href=\"https://fonts.googleapis.com[^>]*>#$F#" www/index.html
+          grep -c "lib/fonts" www/index.html
       - name: Capacitor Android project
         working-directory: app
         run: |
