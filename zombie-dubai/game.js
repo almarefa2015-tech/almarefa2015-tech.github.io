@@ -25,36 +25,65 @@ const MALL_MAP = [
   '#.......@.........#',
   '###################',
 ];
-// hospital: wards (W), ICU (I), operating theatre (O), pharmacy (Y) around a two-storey lobby
-// b bed  o operating table  S stretcher  K reception  L planter  R shelf  Q waiting chairs
+// hospital: two storeys round an open atrium (A). '.' ring corridor / upper gallery, D room door (zombies burst out),
+// '/' staircase, ' ' open air over the atrium (upper map). Rooms: W ward, I ICU, O theatre, Y pharmacy, X lab, N emergency.
+// props: b bed  o operating table  S stretcher  K reception  L planter  R shelf  Q waiting chairs  M medkit  Z spawn
 const HOSP_MAP = [
   '###################',
-  '#WWWWW#.....#IIIII#',
-  '#WbWbW#L...L#IbIbI#',
-  '#WWWWWG..Z..GIIIII#',
-  '#WbWZW.......IZIbI#',
-  '#WWWWWG.....GIIIII#',
-  '#######.....#######',
-  '#...QL.......LQ...#',
-  '#..S.....K.....S..#',
-  '#...QL..Z....LQ...#',
-  '#######.....#######',
-  '#OOOOO#.....#YYYYY#',
-  '#OOoOOG.....GYRYRY#',
-  '#OOMOO.......YYZYY#',
-  '#OOOOOGL...LGYYYYY#',
-  '#######.....#######',
-  '#.......@.........#',
+  '#WbWbW#IIbII#OOoOO#',
+  '#WWWWW#IZIII#OOOOO#',
+  '####D####D####D####',
+  '#XX#.......M...#II#',
+  '#XX#.L/AAAAAAL.#II#',
+  '#bXD.A/AQASAAA.DII#',
+  '#XX#.A/AAZAAAA.#II#',
+  '#Xb#.AAAAKAZAA.#II#',
+  '####.AAAAAAAAA.####',
+  '#WW#.AAZQAQA/A.#YY#',
+  '#bWD.AAAAAAA/A.DRY#',
+  '#WW#.LAAA@AA/L.#YY#',
+  '#bW#...........#YR#',
+  '####D####D####D####',
+  '#YRMYY#NNNNN#WWWbW#',
+  '#YYRYY#NNKNN#WbWWW#',
   '###################',
 ];
-const LEVELS = { mall: { map: MALL_MAP, name: 'المول' }, hospital: { map: HOSP_MAP, name: 'المستشفى' } };
+const HOSP_MAP2 = [
+  '###################',
+  '#IbIII#WbWbW#OOoOO#',
+  '#IIIbI#WWWWW#OOOOO#',
+  '####D####D####D####',
+  '#WW#...........#OO#',
+  '#bW#. /       .#OO#',
+  '#WWD. /       .DOO#',
+  '#Wb#. /       .#OO#',
+  '#WW#.         .#OO#',
+  '####.         .####',
+  '#YY#.       / .#ZW#',
+  '#RYD.       / .DWW#',
+  '#YY#.       / .#WM#',
+  '#YR#...........#WW#',
+  '####D####D####D####',
+  '#WbWWW#XXZXX#IbIII#',
+  '#WWWbW#XXXXX#IIIbI#',
+  '###################',
+];
+const LEVELS = { mall: { map: MALL_MAP, map2: null, name: 'المول' }, hospital: { map: HOSP_MAP, map2: HOSP_MAP2, name: 'المستشفى' } };
 let LEVEL = 'mall'; try { const l = localStorage.getItem('zd_level'); if (LEVELS[l]) LEVEL = l; } catch {}
-let MAP = LEVELS[LEVEL].map;
+let MAP = LEVELS[LEVEL].map, MAP2 = LEVELS[LEVEL].map2;
 const CELL = 3; let ROWS = MAP.length, COLS = MAP[0].length;
+const FL = 4.5;                        // height of the second floor
+let CF = 0;                            // which floor solid()/blocksSight() test (0 ground, 1 upper)
 const at = (c, r) => (r < 0 || c < 0 || r >= ROWS || c >= COLS) ? '#' : MAP[r][c];
+const at2 = (c, r) => (!MAP2 || r < 0 || c < 0 || r >= ROWS || c >= COLS) ? '#' : MAP2[r][c];
 const SOLID = new Set(['#', 'G', 'R', 'C', 'E', 'K', 'L', 'b', 'o', 'S', 'Q']);
-const solid = (c, r) => SOLID.has(at(c, r));
-const blocksSight = (c, r) => at(c, r) === '#';
+const doorState = new Map();
+const doorOpen = (f, c, r) => { const d = doorState.get(f + ',' + c + ',' + r); return !d || d.open; };
+const isStair = (c, r) => !!MAP2 && at(c, r) === '/';
+function solidF(c, r, f) { if (isStair(c, r)) return false; const ch = f ? at2(c, r) : at(c, r); if (ch === 'D') return !doorOpen(f, c, r); if (f && ch === ' ') return true; return SOLID.has(ch); }
+const solid = (c, r) => solidF(c, r, CF);
+const wallF = (c, r, f) => { const ch = f ? at2(c, r) : at(c, r); return ch === '#' || (ch === 'D' && !doorOpen(f, c, r)); };
+const blocksSight = (c, r) => wallF(c, r, CF);
 const cellOf = (x, z) => [Math.floor(x / CELL), Math.floor(z / CELL)];
 const centerOf = (c, r) => new THREE.Vector3(c * CELL + CELL / 2, 0, r * CELL + CELL / 2);
 
@@ -150,7 +179,7 @@ const wallTex = canvasTex(256, 256, (g, w, h) => {
 }, [1, 1]);
 
 const texLoader = new THREE.TextureLoader();
-const TEXB = { 'h_floor.webp': '075ea184509d2c9c2eff267fe9543c93', 'h_wall.webp': '601080d827dc31e4f510f7ff87113a76', 'h_facade.webp': '45957f472cfefa613df01659c40194fe', 'h_facade_glow.webp': '49af7b44ab451a928c4ff93fb1e90cf7', 'h_ceiling.webp': '3032ce2bb4e400688ae57b23a2ca74cf', 'ceiling.webp': '086e74b2cf63d931abefdce181d6ab43', 'facade.webp': 'd2734b0564c4611a1d2013be4a2a55bf', 'facade_glow.webp': '32978abb385943b1f4e4f6200fec46de', 'marble.webp': '1433a52903ed226d4fb4e17764a2dd29', 'palm.webp': '229a4040e71df8767c7db8423160fa28' };
+const TEXB = { 'h_floor.webp': 'b4e91f0f05aa9f71eea06c70293713a0', 'h_wall.webp': '9c116347762237e71cc9af23cc4f04f3', 'h_facade.webp': '816598e1e5ee2e4383ef4d826012bd58', 'h_facade_glow.webp': 'e88a7af76271d414f47d01967b7802aa', 'h_ceiling.webp': 'd17c99bed8512ec652575af996e6cb70', 'ceiling.webp': '086e74b2cf63d931abefdce181d6ab43', 'facade.webp': 'd2734b0564c4611a1d2013be4a2a55bf', 'facade_glow.webp': '32978abb385943b1f4e4f6200fec46de', 'marble.webp': '1433a52903ed226d4fb4e17764a2dd29', 'palm.webp': '229a4040e71df8767c7db8423160fa28' };
 const ON_ART = !(/github\.io$|^localhost$|^127\./.test(location.hostname) || location.protocol === 'file:');
 function texL(f, rep) { const t = texLoader.load(ON_ART && TEXB[f] ? '/_blob/' + TEXB[f] : 'tex/' + f); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; }
 floorTex.H = texL('marble.webp', [2, 2]);
@@ -337,7 +366,7 @@ function makeMedkit(p) {
   const h = new THREE.Mesh(new THREE.BoxGeometry(.6, .2, .12), red), v = new THREE.Mesh(new THREE.BoxGeometry(.2, .6, .12), red);
   const ho = new THREE.Mesh(new THREE.BoxGeometry(.68, .28, .09), white), vo = new THREE.Mesh(new THREE.BoxGeometry(.28, .68, .09), white);
   g.add(ho, vo, h, v);
-  g.position.set(p.x, 1.0, p.z); level.add(g);
+  g.position.set(p.x, (p.y || 0) + 1.0, p.z); level.add(g);
   const l = new THREE.PointLight(0xff3030, 5, 5, 2); g.add(l);
   return { g, taken: false, p: p.clone() };
 }
@@ -452,79 +481,188 @@ function fluoro(p, y, col = 0xd8f2ff, I = 11) {
   const t = new THREE.Mesh(new THREE.BoxGeometry(1.3, .05, .3), new THREE.MeshBasicMaterial({ color: col })); t.position.set(p.x, y, p.z); level.add(t);
   levelFx.push({ l, t, base: I, kind: Math.random() < .35 ? 'flicker' : 'steady' });
 }
+// ---- facade crops from h_facade.webp (2576x1449 source): six bays between pillar centres ----
+const BAYX = [22, 432, 862, 1289, 1715, 2141, 2558].map(x => x / 2576);
+const FV = { g0: 1 - 1400 / 1449, g1: 1 - 665 / 1449, u0: 1 - 560 / 1449, u1: 1 - 65 / 1449 };
+const WH2 = 4.2;                       // upper storey wall height
+const doors = [];
+const doorLeafMat = new THREE.MeshStandardMaterial({ map: canvasTex(128, 256, (g, w, h) => {
+  g.fillStyle = '#8d979b'; g.fillRect(0, 0, w, h); g.fillStyle = '#6f797d'; g.fillRect(6, 6, w - 12, h - 12); g.fillStyle = '#0d1214'; g.fillRect(40, 40, 48, 60);
+  g.fillStyle = '#c9d0d2'; g.fillRect(96, 130, 18, 6); g.fillStyle = 'rgba(90,0,8,.8)'; for (let i = 0; i < 5; i++) g.fillRect(rnd(10, 110), rnd(120, 220), rnd(4, 9), rnd(20, 70));
+}), roughness: .6, metalness: .4 });
 function buildHospital() {
-  const floors = {}; const walls = [], glass = [];
-  const roomFloor = { W: 'W', I: 'I', O: 'O', Y: 'Y' };
-  const roomOf = (c, r) => { for (const [dc, dr] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1]]) { const x = at(c + dc, r + dr); if (roomFloor[x]) return x; } return '.'; };
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    const ch = MAP[r][c];
-    if (ch === '#') { walls.push([c, r]); continue; }
-    let f = roomFloor[ch] || (isHall(c, r) ? 'HH' : roomOf(c, r));
-    if (isHall(c, r)) f = 'HH';
-    (floors[f] ||= []).push([c, r]);
-    if (ch === 'G') glass.push([c, r]);
-  }
+  CF = 0;
+  const facT = texL('h_facade.webp'), facG = texL('h_facade_glow.webp');
+  const facMat = new THREE.MeshStandardMaterial({ map: facT, emissive: 0xffffff, emissiveMap: facG, emissiveIntensity: 1.25, roughness: 0.8 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: texL('h_wall.webp'), roughness: 0.85 });
+  const ceilMat = new THREE.MeshStandardMaterial({ map: ceilTiles.map, emissive: 0xffffff, emissiveMap: ceilTiles.glow, emissiveIntensity: 1.3, roughness: 1, side: THREE.DoubleSide });
+  const concrete = new THREE.MeshStandardMaterial({ color: 0x9ea3a2, roughness: .9 });
+  const isRing = (c, r, f) => (f ? at2(c, r) : at(c, r)) === '.' || ((f ? at2(c, r) : at(c, r)) === 'M' && (c === 4 || c === 14 || r === 4 || r === 13)) || (!f && 'MZ@'.includes(at(c, r)) && (c === 4 || c === 14 || r === 4 || r === 13));
+  const isAtrium = (c, r) => c >= 5 && c <= 13 && r >= 5 && r <= 12;
+  const ringish = (c, r, f) => c >= 4 && c <= 14 && r >= 4 && r <= 13 && !isAtrium(c, r) && !wallF(c, r, f) && (f ? at2(c, r) : at(c, r)) !== 'D';
+  // ---- floors (ground + upper slab) ----
   const fg = new THREE.PlaneGeometry(CELL, CELL); fg.rotateX(-Math.PI / 2);
-  for (const k in floors) {
-    const m = new THREE.InstancedMesh(fg, new THREE.MeshStandardMaterial({ map: hospFloor[k] || hospFloor['.'], roughness: k === 'HH' ? 0.25 : 0.5, metalness: k === 'HH' ? 0.1 : 0.02 }), floors[k].length);
-    floors[k].forEach(([c, r], i) => m.setMatrixAt(i, new THREE.Matrix4().makeTranslation(c * CELL + CELL / 2, 0, r * CELL + CELL / 2)));
-    level.add(m);
+  const floors = {};
+  for (const f of [0, 1]) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const ch = f ? at2(c, r) : at(c, r); if (ch === '#' || ch === ' ' || ch === '/') continue;
+    let k = 'HH'; if (!ringish(c, r, f) && !isAtrium(c, r)) { k = '.'; for (const [dc, dr] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = f ? at2(c + dc, r + dr) : at(c + dc, r + dr); if (hospFloor[x]) { k = x; break; } } }
+    if (ch === 'D') k = 'HH';
+    (floors[k + f] ||= { k, f, cells: [] }).cells.push([c, r]);
   }
-  const WH = 4.2;
-  const wm = new THREE.InstancedMesh(new THREE.BoxGeometry(CELL, WH, CELL), new THREE.MeshStandardMaterial({ map: texL('h_wall.webp'), roughness: 0.85 }), walls.length);
-  walls.forEach(([c, r], i) => wm.setMatrixAt(i, new THREE.Matrix4().makeTranslation(c * CELL + CELL / 2, WH / 2, r * CELL + CELL / 2)));
-  level.add(wm);
-  const low = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (MAP[r][c] !== '#' && !isHall(c, r)) low.push([c, r]);
+  for (const key in floors) { const { k, f, cells } = floors[key];
+    const m = new THREE.InstancedMesh(fg, new THREE.MeshStandardMaterial({ map: hospFloor[k] || hospFloor['.'], roughness: k === 'HH' ? 0.3 : 0.55, metalness: k === 'HH' ? 0.08 : 0.02 }), cells.length);
+    cells.forEach(([c, r], i) => m.setMatrixAt(i, new THREE.Matrix4().makeTranslation(c * CELL + CELL / 2, f * FL + 0.005, r * CELL + CELL / 2))); level.add(m); }
+  // ---- ceilings: under the slab (ground), under the roof (upper) ----
   const cg = new THREE.PlaneGeometry(CELL, CELL); cg.rotateX(Math.PI / 2);
-  const lowM = new THREE.InstancedMesh(cg, new THREE.MeshStandardMaterial({ map: ceilTiles.map, emissive: 0xffffff, emissiveMap: ceilTiles.glow, emissiveIntensity: 0.9, roughness: 1 }), low.length);
-  low.forEach(([c, r], i) => lowM.setMatrixAt(i, new THREE.Matrix4().makeTranslation(c * CELL + CELL / 2, WH, r * CELL + CELL / 2))); level.add(lowM);
-  // skylight over the lobby
-  const skyT = texL('h_ceiling.webp', [COLS * CELL / 24, ROWS * CELL / 13.5]); skyT.offset.set(0.3125, 0.5);
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(COLS * CELL, ROWS * CELL), new THREE.MeshStandardMaterial({ map: skyT, emissive: 0xffffff, emissiveMap: skyT, emissiveIntensity: 0.5, roughness: 0.6, metalness: 0.4 }));
-  sky.rotation.x = Math.PI / 2; sky.position.set(COLS * CELL / 2, HH, ROWS * CELL / 2); level.add(sky);
-  const moon = new THREE.DirectionalLight(0x9fd0e0, 0.8); moon.position.set(COLS * CELL / 2 + 8, 40, ROWS * CELL / 2 - 6); moon.target.position.set(COLS * CELL / 2, 0, ROWS * CELL / 2); level.add(moon, moon.target);
-  const shaftMat = new THREE.MeshBasicMaterial({ color: 0x9fe0ff, transparent: true, opacity: 0.045, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-  for (const [c, r] of [[9, 3], [8, 8], [10, 12], [4, 8], [14, 8]]) { const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.9, HH, 16, 1, true), shaftMat); const p = centerOf(c, r); sh.position.set(p.x + rnd(-.8, .8), HH / 2, p.z + rnd(-.8, .8)); sh.rotation.z = 0.12; level.add(sh); }
-  buildFacades(WH, 'h_facade.webp', 'h_facade_glow.webp', 1.8);
-  // frosted glass partitions
-  const gm = new THREE.MeshStandardMaterial({ color: 0xcfeee8, transparent: true, opacity: 0.3, roughness: 0.3, metalness: 0.2, depthWrite: false });
-  const frame = new THREE.MeshStandardMaterial({ color: 0x9aa3a6, metalness: 0.6, roughness: 0.4 });
-  for (const [c, r] of glass) {
-    const g = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.2, CELL), gm); g.position.set(c * CELL + CELL / 2, 1.6, r * CELL + CELL / 2);
-    const top = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1, CELL), frame); top.position.set(g.position.x, 3.7, g.position.z); level.add(g, top);
-    for (let k = 0; k < 5; k++) { const s = new THREE.Mesh(new THREE.PlaneGeometry(rnd(.1, .3), rnd(.1, .3)), gm); s.rotation.x = -Math.PI / 2; s.rotation.z = rnd(0, 6); s.position.set(g.position.x + rnd(-1.2, 1.2), 0.01, g.position.z + rnd(-1.3, 1.3)); level.add(s); }
-  }
+  const ceil = [];
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    const ch = MAP[r][c], p = centerOf(c, r);
-    if (ch === 'b') { level.add(makeBed(p)); if (Math.random() < .6) level.add(makeCurtain(p.clone().add(new THREE.Vector3(0, 0, 1.35)), 0)); }
-    if (ch === 'o') level.add(makeORTable(p));
-    if (ch === 'S') level.add(makeStretcher(p));
-    if (ch === 'K') level.add(makeReception(p));
-    if (ch === 'R') level.add(makeMedShelf(p));
-    if (ch === 'L') level.add(makePlant(p));
-    if (ch === 'Q') level.add(makeChairs(p, c < 9 ? Math.PI / 2 : -Math.PI / 2));
+    if (at(c, r) !== '#' && !isAtrium(c, r)) ceil.push([c, r, FL - 0.3]);
+    if (at2(c, r) !== '#' && at2(c, r) !== ' ' && at2(c, r) !== '/') ceil.push([c, r, FL + WH2]);
+  }
+  const cm = new THREE.InstancedMesh(cg, ceilMat, ceil.length); ceil.forEach(([c, r, y], i) => cm.setMatrixAt(i, new THREE.Matrix4().makeTranslation(c * CELL + CELL / 2, y, r * CELL + CELL / 2))); level.add(cm);
+  // ---- walls (both storeys); door cells get jambs + lintel so the doorway is a real opening ----
+  const wallBoxes = [];
+  for (const f of [0, 1]) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const ch = f ? at2(c, r) : at(c, r); const y0 = f ? FL - 0.3 : 0, hgt = f ? WH2 + 0.3 : FL;
+    if (ch === '#') wallBoxes.push([c * CELL + CELL / 2, y0 + hgt / 2, r * CELL + CELL / 2, CELL, hgt, CELL]);
+    if (ch === 'D') { const alongX = ringish(c, r + 1, f) || ringish(c, r - 1, f); const ox = alongX ? 1 : 0, oz = alongX ? 0 : 1; const cx = c * CELL + CELL / 2, cz = r * CELL + CELL / 2, top = (f ? WH2 : FL) - 2.1;
+      for (const s of [-1, 1]) wallBoxes.push([cx + ox * s * 1.125, y0 + hgt / 2, cz + oz * s * 1.125, alongX ? 0.75 : CELL, hgt, alongX ? CELL : 0.75]);
+      wallBoxes.push([cx, y0 + 2.1 + (f ? 0.3 : 0) + top / 2, cz, alongX ? 1.5 : CELL, top, alongX ? CELL : 1.5]);
+    }
+  }
+  const bg = new THREE.BoxGeometry(1, 1, 1); const wm = new THREE.InstancedMesh(bg, wallMat, wallBoxes.length);
+  wallBoxes.forEach(([x, y, z, sx, sy, sz], i) => wm.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz)))); level.add(wm);
+  // ---- room fronts facing the ring: photo facade crops ----
+  const pos = [], uv = [], nor = [], idx = [];
+  const quad = (ax, az, bx, bz, y0, y1, nx, nz, u0, u1, v0, v1) => {
+    if ((bx - ax) * nz - (bz - az) * nx < 0) { [ax, bx] = [bx, ax]; [az, bz] = [bz, az]; }
+    const b = pos.length / 3; pos.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y1, az); uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
+    for (let i = 0; i < 4; i++) nor.push(nx, 0, nz); idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  };
+  for (const f of [0, 1]) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const ch = f ? at2(c, r) : at(c, r); if (ch !== '#' && ch !== 'D') continue;
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (!ringish(c + dc, r + dr, f)) continue;
+      const ex = c * CELL + CELL / 2 + dc * (CELL / 2 + 0.012), ez = r * CELL + CELL / 2 + dr * (CELL / 2 + 0.012);
+      const tx = -dr, tz = dc; const a = Math.floor(Math.random() * 6), U0 = BAYX[a], U1 = BAYX[a + 1];
+      const Y0 = f ? FL : 0, Hh = f ? WH2 : FL, V0 = f ? FV.u0 : FV.g0, V1 = f ? FV.u1 : FV.g1;
+      const part = (t0, t1, h0, h1) => quad(ex + tx * (t0 - 1.5), ez + tz * (t0 - 1.5), ex + tx * (t1 - 1.5), ez + tz * (t1 - 1.5), Y0 + h0, Y0 + h1, dc, dr, U0 + (U1 - U0) * t0 / 3, U0 + (U1 - U0) * t1 / 3, V0 + (V1 - V0) * h0 / Hh, V0 + (V1 - V0) * h1 / Hh);
+      if (ch === '#') { part(0, 3, 0, Hh); continue; }
+      part(0, .75, 0, Hh); part(2.25, 3, 0, Hh); part(.75, 2.25, 2.1, Hh);
+      // the door leaf: the photo's own double door on the ground floor, a steel door upstairs
+      const leaf = new THREE.Group();
+      const lm = f ? doorLeafMat : facMat; const lg = new THREE.PlaneGeometry(1.5, 2.1);
+      if (!f) { const u = lg.attributes.uv; for (let i = 0; i < u.count; i++) { u.setXY(i, U0 + (U1 - U0) * (0.75 + u.getX(i) * 1.5) / 3, V0 + (V1 - V0) * (u.getY(i) * 2.1) / Hh); } }
+      const front = new THREE.Mesh(lg, lm); front.position.z = 0.03; leaf.add(front);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.1, 0.05), darkMetal); leaf.add(back);
+      const home = new THREE.Vector3(ex - dc * 0.04, Y0 + 1.05, ez - dr * 0.04); leaf.position.copy(home); leaf.rotation.y = Math.atan2(dc, dr); level.add(leaf);
+      const d = { c, r, f, n: new THREE.Vector3(dc, 0, dr), leaf, home, rotY: leaf.rotation.y, open: false, v: new THREE.Vector3(), w: new THREE.Vector3(), flying: false };
+      doors.push(d); doorState.set(f + ',' + c + ',' + r, d);
+    }
+  }
+  const fgeo = new THREE.BufferGeometry(); fgeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fgeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fgeo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); fgeo.setIndex(idx);
+  level.add(new THREE.Mesh(fgeo, facMat));
+  // ---- atrium edge: slab fascia, glass balustrade, roof fascia, columns ----
+  const glassM = new THREE.MeshStandardMaterial({ color: 0xcfeee8, transparent: true, opacity: 0.28, roughness: 0.1, metalness: 0.3, depthWrite: false, side: THREE.DoubleSide });
+  const rail = new THREE.MeshStandardMaterial({ color: 0xc8cdd0, metalness: .85, roughness: .25 });
+  for (let r = 5; r <= 12; r++) for (let c = 5; c <= 13; c++) {
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nc = c + dc, nr = r + dr; if (isAtrium(nc, nr)) continue;          // edge between atrium cell (c,r) and ring cell
+      const ex = c * CELL + CELL / 2 + dc * CELL / 2, ez = r * CELL + CELL / 2 + dr * CELL / 2; const alongX = dr !== 0;
+      const sx = alongX ? CELL : .3, sz = alongX ? .3 : CELL;
+      box(sx, .45, sz, concrete, ex, FL - .2, ez, level);                         // slab edge
+      box(sx, HH - FL - WH2, sz, concrete, ex, FL + WH2 + (HH - FL - WH2) / 2, ez, level); // roof fascia
+      if (isStair(c, r)) continue;                                               // the stairs land here
+      box(alongX ? CELL : .03, 1.0, alongX ? .03 : CELL, glassM, ex, FL + .55, ez, level);
+      box(alongX ? CELL : .06, .06, alongX ? .06 : CELL, rail, ex, FL + 1.08, ez, level);
+      for (const s of [-1, 0, 1]) box(.05, 1.05, .05, rail, ex + (alongX ? s * 1.5 : 0), FL + .53, ez + (alongX ? 0 : s * 1.5), level);
+      balcony.push({ p: new THREE.Vector3(ex - dc * 0.45, FL, ez - dr * 0.45), n: new THREE.Vector3(-dc, 0, -dr), c: nc, r: nr, hy: FL + .55, hw: 1.5, hh: 1.0 });
+    }
+  }
+  for (let c = 5; c <= 14; c += 3) for (const r of [5, 13]) { const col = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, FL + WH2, 14), concrete); col.position.set(c * CELL, (FL + WH2) / 2, r * CELL); level.add(col); }
+  for (let r = 8; r <= 10; r += 2) for (const c of [5, 14]) { const col = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, FL + WH2, 14), concrete); col.position.set(c * CELL, (FL + WH2) / 2, r * CELL); level.add(col); }
+  // ---- staircases ----
+  buildStairs();
+  const stepM = new THREE.MeshStandardMaterial({ map: hospFloor.HH, roughness: .5 });
+  for (const s of STAIRS) {
+    const n = 15, L = s.zt - s.zb, x = s.c * CELL + CELL / 2;
+    for (let i = 0; i < n; i++) { const h = FL * (i + 1) / n; const z = s.zb + L * (i + .5) / n; box(2.6, h, Math.abs(L) / n + .01, stepM, x, h / 2, z, level); }
+    for (const sd of [-1, 1]) { const g = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, Math.hypot(L, FL)), rail); g.position.set(x + sd * 1.3, FL / 2 + 1.0, (s.zb + s.zt) / 2); g.rotation.x = Math.atan2(FL, L) * (L > 0 ? -1 : 1) * -1; g.rotation.x = -Math.atan2(FL, L); level.add(g);
+      const gl = new THREE.Mesh(new THREE.BoxGeometry(.03, .9, Math.hypot(L, FL)), glassM); gl.position.set(x + sd * 1.3, FL / 2 + .5, (s.zb + s.zt) / 2); gl.rotation.x = -Math.atan2(FL, L); level.add(gl); }
+  }
+  // ---- skylight over the atrium ----
+  const skyT = texL('h_ceiling.webp', [3, 3]);
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(COLS * CELL, ROWS * CELL), new THREE.MeshStandardMaterial({ map: skyT, emissive: 0xffffff, emissiveMap: skyT, emissiveIntensity: 0.6, roughness: 0.6, metalness: 0.3 }));
+  sky.rotation.x = Math.PI / 2; sky.position.set(COLS * CELL / 2, HH, ROWS * CELL / 2); level.add(sky);
+  const moon = new THREE.DirectionalLight(0xbfe4f0, 1.1); moon.position.set(COLS * CELL / 2 + 8, 40, ROWS * CELL / 2 - 6); moon.target.position.set(COLS * CELL / 2, 0, ROWS * CELL / 2); level.add(moon, moon.target);
+  const shaftMat = new THREE.MeshBasicMaterial({ color: 0x9fe0ff, transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  for (const [c, r] of [[8, 7], [11, 10], [7, 11]]) { const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 2.0, HH, 16, 1, true), shaftMat); const p = centerOf(c, r); sh.position.set(p.x, HH / 2, p.z); sh.rotation.z = 0.12; level.add(sh); }
+  // ---- props on both floors ----
+  for (const f of [0, 1]) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const ch = f ? at2(c, r) : at(c, r), p = centerOf(c, r); p.y = f * FL; let o = null;
+    if (ch === 'b') { o = makeBed(p); if (Math.random() < .6) { const cu = makeCurtain(p.clone().add(new THREE.Vector3(0, 0, 1.35)), 0); cu.position.y += f * FL; level.add(cu); } }
+    if (ch === 'o') o = makeORTable(p); if (ch === 'S') o = makeStretcher(p); if (ch === 'K') o = makeReception(p); if (ch === 'R') o = makeMedShelf(p);
+    if (ch === 'L') o = makePlant(p); if (ch === 'Q') o = makeChairs(p, Math.random() < .5 ? 0 : Math.PI);
+    if (o) { o.position.y += f * FL; level.add(o); }
     if (ch === 'M') medkits.push(makeMedkit(p));
     if (ch === 'Z') spawns.push(p);
-    if (ch === '@') player.pos.set(p.x, 0, p.z);
-    if ('WIOY'.includes(ch) && Math.random() < .07) level.add(makeWheelchair(p));
+    if (ch === '@' && !f) player.pos.set(p.x, 0, p.z);
+    if ('WIOYXN'.includes(ch) && Math.random() < .08) { const w = makeWheelchair(p); w.position.y += f * FL; level.add(w); }
   }
-  // bloody hand prints and smears on a few walls
-  for (let k = 0; k < 14; k++) { const [c, r] = walls[Math.floor(Math.random() * walls.length)]; for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (solid(c + dc, r + dr)) continue; const m = new THREE.Mesh(new THREE.PlaneGeometry(rnd(.5, .9), rnd(.7, 1.3)), Math.random() < .5 ? handMat : smearMat); m.position.set(c * CELL + CELL / 2 + dc * (CELL / 2 + .01), rnd(1.1, 2.2), r * CELL + CELL / 2 + dr * (CELL / 2 + .01)); m.rotation.y = Math.atan2(dc, dr); m.rotation.z = rnd(-.3, .3); level.add(m); break; } }
-  // blood: pools, drag trails, scattered papers
-  for (let k = 0; k < 22; k++) { let c, r; do { c = 1 + Math.floor(Math.random() * (COLS - 2)); r = 1 + Math.floor(Math.random() * (ROWS - 2)); } while (solid(c, r)); const p = centerOf(c, r).add(new THREE.Vector3(rnd(-1, 1), 0, rnd(-1, 1))); bloodDecal(p, rnd(1, 2.2), k % 3 === 0); }
+  // ---- blood, hand prints, paper ----
+  const free = f => { for (let k = 0; k < 50; k++) { const c = 1 + Math.floor(Math.random() * (COLS - 2)), r = 1 + Math.floor(Math.random() * (ROWS - 2)); if (!solidF(c, r, f) && !isStair(c, r)) { const p = centerOf(c, r); p.y = f * FL; return p; } } return null; };
+  for (let k = 0; k < 30; k++) { const f = k % 3 === 0 ? 1 : 0; const p = free(f); if (!p) continue; p.x += rnd(-1, 1); p.z += rnd(-1, 1); bloodDecal(p, rnd(1, 2.2), k % 4 === 0); }
+  for (let k = 0; k < 18; k++) { const f = k % 2; const c = 1 + Math.floor(Math.random() * (COLS - 2)), r = 1 + Math.floor(Math.random() * (ROWS - 2)); if (!wallF(c, r, f)) continue;
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (solidF(c + dc, r + dr, f) || ringish(c + dc, r + dr, f)) continue; const m = new THREE.Mesh(new THREE.PlaneGeometry(rnd(.5, .9), rnd(.7, 1.3)), Math.random() < .5 ? handMat : smearMat); m.position.set(c * CELL + CELL / 2 + dc * (CELL / 2 + .015), f * FL + rnd(1.1, 2.2), r * CELL + CELL / 2 + dr * (CELL / 2 + .015)); m.rotation.y = Math.atan2(dc, dr); m.rotation.z = rnd(-.3, .3); level.add(m); break; } }
   const paper = new THREE.MeshStandardMaterial({ color: 0xe8e6dc, roughness: 1, side: THREE.DoubleSide });
-  for (let k = 0; k < 40; k++) { let c, r; do { c = 1 + Math.floor(Math.random() * (COLS - 2)); r = 1 + Math.floor(Math.random() * (ROWS - 2)); } while (solid(c, r)); const p = centerOf(c, r); const m = new THREE.Mesh(new THREE.PlaneGeometry(.21, .3), paper); m.rotation.set(-Math.PI / 2, 0, rnd(0, 6)); m.position.set(p.x + rnd(-1.3, 1.3), .015, p.z + rnd(-1.3, 1.3)); level.add(m); }
-  for (let k = 0; k < 4; k++) { let c, r; do { c = 1 + Math.floor(Math.random() * (COLS - 2)); r = 1 + Math.floor(Math.random() * (ROWS - 2)); } while (solid(c, r) || !isHall(c, r)); level.add(makeWheelchair(centerOf(c, r))); }
-  // cold fluorescent light + red emergency beacons
-  for (const [c, r] of [[9, 3], [9, 12], [4, 8], [14, 8], [9, 16], [3, 3], [15, 3], [3, 12], [15, 12], [3, 16], [15, 16]]) fluoro(centerOf(c, r), isHall(c, r) ? 4.15 : 4.15, 0xd8f2ff, 12);
-  for (const [c, r] of [[7, 7], [11, 9], [9, 15], [9, 1]]) { const p = centerOf(c, r); const l = new THREE.PointLight(0xff1a1a, 0, 12, 1.4); l.position.set(p.x, 3.6, p.z); level.add(l); const bulb = new THREE.Mesh(new THREE.SphereGeometry(.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff2020 })); bulb.position.copy(l.position).setY(3.95); level.add(bulb); levelFx.push({ l, base: 16, kind: 'pulse', ph: rnd(0, 6) }); }
-  sign('جناح المرضى', '#5ad1ff', 6, 4, 'x+');
-  sign('العناية المركزة', '#ff4d6d', 12, 4, 'x-');
-  sign('غرفة العمليات', '#3ee08a', 6, 13, 'x+');
-  sign('الصيدلية', '#5ad1ff', 12, 13, 'x-');
-  sign('الطابق الأرضي', '#9fe6ff', 9, 6.02, 'z+', 4);
-  sign('الطوارئ ←', '#ff4d6d', 9, 16.98, 'z-', 3);
+  for (let k = 0; k < 50; k++) { const p = free(k % 2); if (!p) continue; const m = new THREE.Mesh(new THREE.PlaneGeometry(.21, .3), paper); m.rotation.set(-Math.PI / 2, 0, rnd(0, 6)); m.position.set(p.x + rnd(-1.3, 1.3), p.y + .015, p.z + rnd(-1.3, 1.3)); level.add(m); }
+  for (let k = 0; k < 3; k++) { const p = free(0); if (p && isAtrium(...cellOf(p.x, p.z))) level.add(makeWheelchair(p)); }
+  // ---- light: bright cold fluorescents on both floors, red emergency beacons ----
+  for (const [c, r] of [[4, 4], [14, 4], [4, 13], [14, 13], [9, 4], [9, 13], [4, 9], [14, 9]]) fluoro(centerOf(c, r), FL - .35, 0xe4f6ff, 16);
+  for (const [c, r] of [[9, 4], [9, 13], [4, 8], [14, 9]]) fluoro(centerOf(c, r), FL + WH2 - .05, 0xe4f6ff, 14);
+  { const l = new THREE.PointLight(0xdff3ff, 30, 26, 1.2); l.position.set(9 * CELL + 1.5, 8.5, 8.5 * CELL); level.add(l); levelFx.push({ l, base: 30, kind: 'steady' }); }
+  for (const [c, r, f] of [[9, 8, 0], [5, 9, 1], [13, 8, 1]]) { const p = centerOf(c, r); const l = new THREE.PointLight(0xff1a1a, 0, 13, 1.3); l.position.set(p.x, f * FL + 3.4, p.z); level.add(l); const bulb = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff2020 })); bulb.position.copy(l.position).setY(f * FL + 3.9); level.add(bulb); levelFx.push({ l, base: 14, kind: 'pulse', ph: rnd(0, 6) }); }
+  // hanging sign over the atrium
+  const hs = canvasTex(1024, 192, (g, w, h) => { g.fillStyle = '#071318'; g.fillRect(0, 0, w, h); g.strokeStyle = '#5ad1ff'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.font = '900 104px Cairo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.shadowColor = '#5ad1ff'; g.shadowBlur = 24; g.fillStyle = '#bff0ff'; g.fillText('المستشفى العام ✚', w / 2, h / 2 + 6); });
+  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.3), new THREE.MeshBasicMaterial({ map: hs })); m.position.set(9 * CELL + 1.5, 7.6, 8.5 * CELL + s * .02); m.rotation.y = s > 0 ? 0 : Math.PI; level.add(m); }
 }
+// ---- stairs: height along the flight, and which floor an entity is on ----
+let STAIRS = [];
+function buildStairs() {
+  STAIRS = []; if (!MAP2) return; const seen = new Set();
+  for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
+    if (at(c, r) !== '/' || seen.has(c + ',' + r)) continue; let r1 = r; while (at(c, r1 + 1) === '/') r1++; for (let k = r; k <= r1; k++) seen.add(c + ',' + k);
+    const north = at2(c, r - 1) !== ' ' && at2(c, r - 1) !== '#';
+    STAIRS.push({ c, r0: r, r1, zt: north ? r * CELL : (r1 + 1) * CELL, zb: north ? (r1 + 1) * CELL : r * CELL });
+  }
+}
+function stairOf(x, z) { if (!MAP2) return null; const [c, r] = cellOf(x, z); if (!isStair(c, r)) return null; return STAIRS.find(s => s.c === c && r >= s.r0 && r <= s.r1) || null; }
+const stairH = (s, z) => FL * THREE.MathUtils.clamp((z - s.zb) / (s.zt - s.zb), 0, 1);
+function settle(e) { const s = stairOf(e.pos.x, e.pos.z); if (s) { e.pos.y = stairH(s, e.pos.z); e.f = e.pos.y > FL * 0.5 ? 1 : 0; } else e.pos.y = (e.f || 0) * FL; }
+function groundY(e) { const s = stairOf(e.pos.x, e.pos.z); return s ? stairH(s, e.pos.z) : (e.f || 0) * FL; }
+// ---- doors: burst open when the player walks past, zombies pour out of the room ----
+let doorSaid = false;
+function burstDoor(d) {
+  d.open = true; d.flying = true; flowFrom = '';
+  d.v.copy(d.n).multiplyScalar(rnd(5, 8)).setY(rnd(2, 3.5)); d.w.set(rnd(-6, 6), rnd(-4, 4), rnd(-6, 6));
+  const dist = d.home.distanceTo(player.pos); sfxSmash(); sfxGroan(.8, 1.2); player.shake = Math.max(player.shake, .45 * Math.max(.2, 1 - dist / 8)); landDust(d.home.clone().setY(d.f * FL));
+  const types = normalTypes(); const n = 2 + (wave > 3 ? 1 : 0) + (Math.random() < .4 ? 1 : 0);
+  for (let i = 0; i < n; i++) {
+    const p = centerOf(d.c, d.r).addScaledVector(d.n, -(CELL * (0.9 + (i % 3) * 0.55))); p.x += rnd(-.7, .7); p.z += rnd(-.7, .7); p.y = d.f * FL;
+    const [c, r] = cellOf(p.x, p.z); if (solidF(c, r, d.f)) p.copy(centerOf(d.c, d.r)).setY(d.f * FL);
+    const z = new Zombie(types[Math.floor(Math.random() * types.length)], p); z.state = 'chase'; z.spd *= 1.15; zombies.push(z);
+  }
+  if (!doorSaid) { doorSaid = true; say('خلي بالك! الأوض مليانة زومبي', 2.2); }
+  updateHud();
+}
+function updateDoors(dt) {
+  for (const d of doors) {
+    if (!d.open && player.alive && started && (player.f || 0) === d.f && !paused) { const dx = player.pos.x - d.home.x, dz = player.pos.z - d.home.z; if (dx * dx + dz * dz < 4.6 * 4.6) burstDoor(d); }
+    if (d.flying) { d.v.y -= 14 * dt; d.leaf.position.addScaledVector(d.v, dt); d.leaf.rotation.x += d.w.x * dt; d.leaf.rotation.y += d.w.y * dt; d.leaf.rotation.z += d.w.z * dt;
+      const floor = d.f * FL + .05; if (d.leaf.position.y < floor) { d.leaf.position.y = floor; d.flying = false; d.leaf.rotation.set(-Math.PI / 2, d.rotY + rnd(-.4, .4), 0, 'YXZ'); sfxThud(.6); } }
+  }
+}
+function resetDoors() { for (const d of doors) { d.open = false; d.flying = false; d.leaf.position.copy(d.home); d.leaf.rotation.set(0, d.rotY, 0); } doorSaid = false; flowFrom = ''; }
 function updateLevelFx(dt) {
   const t = performance.now() / 1000;
   for (const f of levelFx) {
@@ -533,12 +671,12 @@ function updateLevelFx(dt) {
   }
 }
 const hospFloor = {
-  HH: texL('h_floor.webp', [2, 2]), '.': checker('#b2bcb7', '#a3ada8'),
+  HH: texL('h_floor.webp', [1, 1]), '.': checker('#b2bcb7', '#a3ada8'), X: checker('#c8ccd2', '#b9bec6'), N: checker('#cfd6cf', '#bfc8c0'),
   W: checker('#b4c9bf', '#a2b8ad'), I: checker('#b3bfcc', '#a1aebb'), O: checker('#8fb8b0', '#80aaa2'), Y: checker('#dadedb', '#c9cecb'),
 };
 const AMBIENCE = {
   mall: { fog: 0x140f22, dens: 0.03, bg: 0x07060c, sky: 0x8a7aaa, gnd: 0x241830, hi: 1.5 },
-  hospital: { fog: 0x0a1414, dens: 0.034, bg: 0x040808, sky: 0x8fb4ac, gnd: 0x142020, hi: 1.3 },
+  hospital: { fog: 0x18221f, dens: 0.018, bg: 0x0a1010, sky: 0xc8e2dc, gnd: 0x3a4644, hi: 2.4 },
 };
 function markLevelButtons() { document.querySelectorAll('.lvl').forEach(b => b.classList.toggle('on', b.dataset.l === LEVEL)); const sub = document.querySelector('#menu .sub'); if (sub) sub.textContent = LEVEL === 'hospital' ? 'المستشفى اتحوّل لكابوس. الممرضات والمرضى بقوا زومبي… لف في الأجنحة واطلع حي.' : 'المول اتملى زومبي. لف في المحلات وخلّص عليهم قبل ما يعضّوك.'; }
 window.__pickLevel = id => { if (started || id === LEVEL) return; clearMenuScene(); setLevel(id); if (loadReady) setupMenuScene(); };
@@ -546,13 +684,13 @@ function setLevel(id) {
   if (!LEVELS[id]) return; LEVEL = id; try { localStorage.setItem('zd_level', id); } catch {}
   for (const o of [...level.children]) level.remove(o);
   spawns.length = 0; medkits.length = 0; neonLights.length = 0; balcony.length = 0; levelFx.length = 0;
-  MAP = LEVELS[id].map; ROWS = MAP.length; COLS = MAP[0].length; flowFrom = '';
+  MAP = LEVELS[id].map; MAP2 = LEVELS[id].map2; ROWS = MAP.length; COLS = MAP[0].length; flowFrom = ''; CF = 0; doors.length = 0; doorState.clear(); STAIRS = []; player.f = 0;
   const a = AMBIENCE[id]; scene.fog.color.setHex(a.fog); scene.fog.density = a.dens; scene.background.setHex(a.bg); hemi.color.setHex(a.sky); hemi.groundColor.setHex(a.gnd); hemi.intensity = a.hi;
   buildLevel(); player.safe.copy(player.pos); markLevelButtons();
 }
 
 // ---------- state ----------
-const player = { safe: new THREE.Vector3(), pos: new THREE.Vector3(), yaw: 0, pitch: 0, hp: 100, alive: true, bob: 0, shake: 0 };
+const player = { f: 0, safe: new THREE.Vector3(), pos: new THREE.Vector3(), yaw: 0, pitch: 0, hp: 100, alive: true, bob: 0, shake: 0 };
 const spawns = [], medkits = [], neonLights = [];
 const zombies = [], projectiles = [];
 let wave = 0, kills = 0, weaponIdx = 0, started = false, paused = false;
@@ -566,12 +704,12 @@ const prog = {}; let total = 0;
 let loadReady = false;
 function setProg() { if (loadReady) return; const got = Object.values(prog).reduce((a, b) => a + b, 0); const pct = Math.min(99, got / 20e6 * 100); document.querySelector('#bar i').style.width = pct + '%'; document.getElementById('load').textContent = `جاري التحميل… ${Math.round(pct)}%`; }
 const BLOBS = { 'w2_smg.glb': '9c5b899c9afae3e836cf293c0a30bf68', 'w3_shotgun.glb': '75dea2586158d6100c62817784d2335f', 'w4_rifle.glb': '34d1fa2b6dc832697adefee62b2c923e', 'w5_minigun.glb': '9e1edd86fecf21c4ed29493dc8d36498',
-  'screamer.glb': '28a28730f164567eb5fe4785e76932ea', 'burner.glb': '46213aa001c0555bbc8bb013b7bc97ae', 'bloater.glb': 'b19ffe8f5585ab158d3210e68f518d29', 'brute.glb': '3a475dbc7e241381547e0d8a71326943',
-  'delivery.glb': 'db573b80c3e31133462ee77f3008b839', 'barber.glb': 'e80ac87569dedf3b8e5bbf54f71402d1', 'cleaner.glb': 'a40f45a11180b38d6f30d758adc73666', 'emirati_w.glb': '7787c35be9f7372402828544f55ffa08',
-  'armless.glb': '7e62e62f498ac22353fe9b27c5576119', 'gardener.glb': 'd421d4d23693027c7a1800cabab58fc0',
-  'engineer.glb': '41f4a04642e52b04653f7f7c43181057', 'accountant.glb': '7d4a5d9a7a14264ba722e3f8a0afb90c', 'nurse.glb': '54452929969c7352711806845c813f6d',
-  'emirati_m.glb': '7a72cc260ba17c5108cd2812dd77569b', 'moroccan.glb': '2c1ac90a35d95cc662f56d7ba555efea', 'security.glb': 'b589610da9e88d99753e2e677d147baa', 'chef.glb': 'acb54d3e591e24b1dee754d02b94f965',
-  'carpenter.glb': 'cefe39e7255ec22f7e69688e06b6d505', 'violinist.glb': 'a044374ead5dd537740a33e007a1b1af', 'plumber.glb': '3479e619f8b39bd0903a3e9369f81dcc', 'shopper.glb': '1766ed99f43d67646ae2d1b8d0ea76c6' };
+  'screamer.glb': 'b4f75878e6b29bcdabc27ef583ada8a1', 'burner.glb': '4b138391385504f0010ad5be680116df', 'bloater.glb': '700fdbe969c8a04e6a68377c9ab27d2e', 'brute.glb': 'f6d1762cb6dba8acfe135585b5e45724',
+  'delivery.glb': 'a66c5012873c71d2bdc30e7dd45b092e', 'barber.glb': '2479e23ff5faac7da7b94c37cd39a863', 'cleaner.glb': 'ccf06a14945f0a6714f1eaa6bbac64f4', 'emirati_w.glb': '1d82a97ad49661582726083dd21cee0e',
+  'armless.glb': 'de0faf620e1cdb5e3438607a1a4cd968', 'gardener.glb': '287ecc58ac9fb44296ac6f2c7c3765cd',
+  'engineer.glb': 'd1c8ed801fab7ca73e6721959bf0d420', 'accountant.glb': 'd4debb7999cc8f429ddeca8168fe33c3', 'nurse.glb': 'd39cb0d95443795b10062263f9ea3a30',
+  'emirati_m.glb': '659b69818c3a7b190a5928a5c2d07710', 'moroccan.glb': 'c8db4106ee95d1d668bbee2762af4dec', 'security.glb': 'ae7f46dc6e41ff363364226f0e73f1c0', 'chef.glb': '1541c425af4dcace09b5e182a1329333',
+  'carpenter.glb': '9ed8ca21873df19268f72f28e117b7cc', 'violinist.glb': '503790ab7d83a8a861321b73757e58fb', 'plumber.glb': 'd92c9172a9d4e2d7acc536a6307d0bc0', 'shopper.glb': '270ff9b8b632fa92957c899cc709ed0d' };
 const LOCAL = /github\.io$|^localhost$|^127\./.test(location.hostname) || location.protocol === 'file:';
 const urlOf = f => (!LOCAL && BLOBS[f]) ? '/_blob/' + BLOBS[f] : 'models/' + f;
 function loadOnce(f, ms) {
@@ -619,7 +757,7 @@ async function loadAll() {
 // ---------- menu background scene ----------
 const menuZ = []; let menuLight = null, menuDir = null, menuT = 0;
 function setupMenuScene() {
-  if (started) return;
+  if (started) return; CF = 0;
   const o = player.pos.clone(); let best = 0, bestYaw = 0;
   for (let k = 0; k < 16; k++) { const yaw = k / 16 * Math.PI * 2, dx = -Math.sin(yaw), dz = -Math.cos(yaw); let d = 0;
     while (d < 24) { const [c, r] = cellOf(o.x + dx * (d + .5), o.z + dz * (d + .5)); if (solid(c, r)) break; d += .5; } if (d > best) { best = d; bestYaw = yaw; } }
@@ -686,7 +824,7 @@ class Zombie {
   constructor(type, pos) {
     const a = assets.z[type]; this.type = type; this.t = ZTYPES[type];
     this.obj = SkeletonUtils.clone(a.scene); this.obj.scale.setScalar(a.scale * rnd(0.95, 1.06));
-    this.obj.position.copy(pos); scene.add(this.obj);
+    this.obj.position.copy(pos); scene.add(this.obj); this.f = MAP2 && pos.y > FL * 0.5 ? 1 : 0;
     this.mixer = new THREE.AnimationMixer(this.obj);
     this.actions = {};
     for (const k in CLIP) { const c = a.clips[CLIP[k]]; if (c) this.actions[k] = this.mixer.clipAction(c); }
@@ -741,9 +879,10 @@ class Zombie {
   }
   update(dt) {
     this.mixer.update(dt); this.applyCuts(); this.bleed(dt);
-    if (this.dead && this.obj.position.y > 0) { this.vy = (this.vy || 0) - 16 * dt; this.obj.position.y = Math.max(0, this.obj.position.y + this.vy * dt); if (!this.obj.position.y) { landDust(this.pos); sfxThud(0.5); } }
+    if (this.dead && this.state !== 'sunk') { const gy = groundY(this); if (this.obj.position.y > gy + 0.001) { this.vy = (this.vy || 0) - 16 * dt; this.obj.position.y = Math.max(gy, this.obj.position.y + this.vy * dt); if (this.obj.position.y <= gy) { landDust(this.pos); sfxThud(0.5); } } }
     if (this.dead) { this.deadT += dt; if (this.deadT > 7) this.obj.position.y -= dt * 0.3; return this.deadT < 10; }
-    const toP = player.pos.clone().sub(this.pos); toP.y = 0; const dist = toP.length();
+    CF = this.f;
+    const toP = player.pos.clone().sub(this.pos); toP.y = 0; const dist = toP.length(); const same = Math.abs(player.pos.y - this.pos.y) < 1.6;
     const see = dist < 22 && los(this.pos, player.pos);
     this.atkCd -= dt; this.screamCd -= dt; this.timer -= dt; this.decide -= dt; this.groan -= dt;
     if (this.groan < 0) { this.groan = rnd(4, 9); if (dist < 14) sfxGroan(Math.max(0, 1 - dist / 14) * 0.5, 1); }
@@ -763,7 +902,7 @@ class Zombie {
         this.pos.x = d.from.x + (d.to.x - d.from.x) * k; this.pos.z = d.from.z + (d.to.z - d.from.z) * k;
         this.pos.y = Math.max(0, d.from.y * (1 - k * k) + Math.sin(k * Math.PI) * 0.7);
         if (k >= 1) {
-          this.pos.y = 0; landDust(this.pos); sfxThud(1);
+          this.pos.y = 0; this.f = 0; landDust(this.pos); sfxThud(1);
           if (dist < 7) player.shake = Math.max(player.shake, 0.35 * (1 - dist / 7) + 0.1);
           this.state = 'hit'; this.timer = 0.6; this.play('hit', 0.08, 1.1); this.decide = rnd(0.4, 1);
         }
@@ -772,34 +911,34 @@ class Zombie {
       case 'chase': {
         const run = dist < 11; this.play(run ? 'run' : 'walk', 0.3, run ? 1 : 0.9);
         this.speed = (run ? this.t.run : this.t.walk) * this.spd;
-        const direct = see && dist < 14 && walkable(this.pos, player.pos);
-        face = direct ? toP.clone() : flowDir(this.pos);
+        const direct = see && same && dist < 14 && walkable(this.pos, player.pos);
+        face = direct ? toP.clone() : flowDir(this.pos, this.f);
         if (dist > 2.5) {
           const perp = new THREE.Vector3(-toP.z, 0, toP.x).normalize();
           this.wob += dt * rnd(1.5, 2.5);
-          const side = this.flank * Math.min(1, (dist - 2.5) / 6) * (direct ? 1.1 : 0.7) + Math.sin(this.wob) * 0.25;
+          const side = this.flank * Math.min(1, (dist - 2.5) / 6) * (direct ? 1.1 : (MAP2 ? 0.2 : 0.7)) + Math.sin(this.wob) * (MAP2 && !direct ? 0.1 : 0.25);
           face.normalize().addScaledVector(perp, side);
         }
-        if (this.unstick > 0) { this.unstick -= dt; face = flowDir(this.pos).normalize().addScaledVector(this.side, 0.8); }
+        if (this.unstick > 0) { this.unstick -= dt; face = flowDir(this.pos, this.f).normalize().addScaledVector(this.side, 0.8); }
         if (this.t.special === 'screamer' && see && dist < 16 && this.screamCd <= 0) { this.state = 'scream'; this.timer = 2.2; this.screamed = false; this.play('bite', 0.2, 0.55); this.screamCd = 14; break; }
-        if (dist < (this.t.special === 'brute' ? 1.8 : 1.35) && this.atkCd <= 0) { this.state = 'bite'; this.timer = 1.1; this.hitDone = false; this.play('bite', 0.12, 1.7); }
+        if (same && dist < (this.t.special === 'brute' ? 1.8 : 1.35) && this.atkCd <= 0) { this.state = 'bite'; this.timer = 1.1; this.hitDone = false; this.play('bite', 0.12, 1.7); }
         else if (this.decide < 0) {
           this.decide = rnd(1.5, 3.5);
-          if (see && dist > 3 && dist < 7.5 && Math.random() < this.t.jumpy) { this.state = 'jump'; this.timer = 2.2; this.hitDone = false; this.play('jump', 0.15, 1.7); this.lunge = { from: this.pos.clone(), dir: toP.clone().normalize(), len: Math.max(0, dist - 0.9) }; }
+          if (see && same && dist > 3 && dist < 7.5 && Math.random() < this.t.jumpy) { this.state = 'jump'; this.timer = 2.2; this.hitDone = false; this.play('jump', 0.15, 1.7); this.lunge = { from: this.pos.clone(), dir: toP.clone().normalize(), len: Math.max(0, dist - 0.9) }; }
           else if (this.t.throws && see && dist > 6 && dist < 15 && Math.random() < 0.35) { this.state = 'throw'; this.timer = 1.4; this.thrown = false; this.play('throw', 0.15, 1.6); }
         }
         break;
       }
       case 'bite':
         this.speed = 0;
-        if (!this.hitDone && this.timer < 0.65) { this.hitDone = true; if (dist < (this.t.special === 'brute' ? 2.4 : 1.8) && player.alive) { hurt(this.t.bite || 10, 'bite'); if (this.t.special === 'brute') { const push = toP.clone().normalize().multiplyScalar(3.2); moveWithCollision(player.pos, push, 0.4); player.shake = 0.9; sfxSmash(); } } }
+        if (!this.hitDone && this.timer < 0.65) { this.hitDone = true; if (same && dist < (this.t.special === 'brute' ? 2.4 : 1.8) && player.alive) { hurt(this.t.bite || 10, 'bite'); if (this.t.special === 'brute') { const push = toP.clone().normalize().multiplyScalar(3.2); CF = player.f; moveWithCollision(player.pos, push, 0.4); settle(player); CF = this.f; player.shake = 0.9; sfxSmash(); } } }
         if (this.timer <= 0) { this.state = 'chase'; this.atkCd = 1.4; }
         break;
       case 'jump': {
         this.speed = 0; const el = 2.2 - this.timer; // lunge between 0.45 and 1.2 s of the (sped-up) clip
         const k = THREE.MathUtils.clamp((el - 0.45) / 0.75, 0, 1);
-        if (this.lunge) { const target = this.lunge.from.clone().addScaledVector(this.lunge.dir, this.lunge.len * k); moveWithCollision(this.pos, target.sub(this.pos), 0.35); face = this.lunge.dir; }
-        if (!this.hitDone && el > 1.15) { this.hitDone = true; if (dist < 1.9 && player.alive) hurt(22, 'jump'); }
+        if (this.lunge) { const target = this.lunge.from.clone().addScaledVector(this.lunge.dir, this.lunge.len * k); moveWithCollision(this.pos, target.sub(this.pos).setY(0), 0.35); settle(this); face = this.lunge.dir; }
+        if (!this.hitDone && el > 1.15) { this.hitDone = true; if (same && dist < 1.9 && player.alive) hurt(22, 'jump'); }
         if (this.timer <= 0) { this.state = 'chase'; this.atkCd = 1.2; }
         break;
       }
@@ -815,12 +954,12 @@ class Zombie {
         break;
     }
     if (face.lengthSq() > 1e-4) { const want = Math.atan2(face.x, face.z); let d = want - this.obj.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); this.obj.rotation.y += d * Math.min(1, dt * 8); }
-    if (this.speed > 0 && dist > 1.0) {
+    if (this.speed > 0 && (dist > 1.0 || !same)) {
       // move along the wanted direction (not only the slowly-turning body) + keep distance from other zombies
       const dir = face.clone().setY(0); if (dir.lengthSq() < 1e-6) dir.set(Math.sin(this.obj.rotation.y), 0, Math.cos(this.obj.rotation.y)); dir.normalize();
-      for (const o of zombies) { if (o === this || o.dead) continue; const dx = this.pos.x - o.pos.x, dz = this.pos.z - o.pos.z, dd = dx * dx + dz * dz; if (dd < 1.44 && dd > 1e-6) { const k = (1.2 - Math.sqrt(dd)) * 1.8; dir.x += dx * k; dir.z += dz * k; } }
+      for (const o of zombies) { if (o === this || o.dead || Math.abs(o.pos.y - this.pos.y) > 1.5) continue; const dx = this.pos.x - o.pos.x, dz = this.pos.z - o.pos.z, dd = dx * dx + dz * dz; if (dd < 1.44 && dd > 1e-6) { const k = (1.2 - Math.sqrt(dd)) * 1.8; dir.x += dx * k; dir.z += dz * k; } }
       dir.normalize();
-      moveWithCollision(this.pos, dir.multiplyScalar(this.speed * dt), 0.35);
+      moveWithCollision(this.pos, dir.multiplyScalar(this.speed * dt), 0.35); settle(this);
     }
     // stuck detection: if barely moved for a while, follow the corridor map and side-step
     this.stuckT -= dt;
@@ -835,14 +974,18 @@ class Zombie {
 // ---------- navigation ----------
 let flow = null, flowFrom = '';
 function buildFlow() {
-  const [pc, pr] = cellOf(player.pos.x, player.pos.z); const key = pc + ',' + pr; if (key === flowFrom) return; flowFrom = key;
-  flow = new Int32Array(ROWS * COLS).fill(1e9); const q = [[pc, pr]]; flow[pr * COLS + pc] = 0;
-  while (q.length) { const [c, r] = q.shift(); const d = flow[r * COLS + c];
-    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nc = c + dc, nr = r + dr; if (solid(nc, nr)) continue; const i = nr * COLS + nc; if (flow[i] > d + 1) { flow[i] = d + 1; q.push([nc, nr]); } } }
+  const [pc, pr] = cellOf(player.pos.x, player.pos.z); const pf = MAP2 ? (player.f || 0) : 0; const key = pc + ',' + pr + ',' + pf; if (key === flowFrom) return; flowFrom = key;
+  const N = ROWS * COLS, NF = MAP2 ? 2 : 1;
+  flow = new Int32Array(N * NF).fill(1e9); const q = [pf * N + pr * COLS + pc]; flow[q[0]] = 0;
+  for (let qi = 0; qi < q.length; qi++) { const i = q[qi], f = i >= N ? 1 : 0, rc = i - f * N, r = Math.floor(rc / COLS), c = rc - r * COLS, d = flow[i];
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nc = c + dc, nr = r + dr; if (nc < 0 || nr < 0 || nc >= COLS || nr >= ROWS || solidF(nc, nr, f)) continue; const j = f * N + nr * COLS + nc; if (flow[j] > d + 1) { flow[j] = d + 1; q.push(j); } }
+    if (NF === 2 && isStair(c, r)) { const j = (1 - f) * N + rc; if (flow[j] > d + 1) { flow[j] = d + 1; q.push(j); } } }
 }
-function flowDir(p) {
-  const [c, r] = cellOf(p.x, p.z); let best = null, bd = flow?.[r * COLS + c] ?? 1e9;
-  for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nc = c + dc, nr = r + dr; if (solid(nc, nr)) continue; const d = flow[nr * COLS + nc]; if (d < bd) { bd = d; best = [nc, nr]; } }
+function flowDir(p, f = 0) {
+  if (!MAP2) f = 0; const N = ROWS * COLS;
+  const [c, r] = cellOf(p.x, p.z); let best = null, bd = flow?.[f * N + r * COLS + c] ?? 1e9;
+  for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nc = c + dc, nr = r + dr; if (solidF(nc, nr, f)) continue; const d = flow?.[f * N + nr * COLS + nc] ?? 1e9; if (d < bd) { bd = d; best = [nc, nr]; } }
+  if (MAP2 && isStair(c, r)) { const d = flow?.[(1 - f) * N + r * COLS + c] ?? 1e9; if (d < bd) { const s = stairOf(p.x, p.z); const up = Math.sign(s.zt - s.zb); const dir = new THREE.Vector3((s.c * CELL + CELL / 2 - p.x) * 0.6, 0, f === 0 ? up : -up); return dir; } }
   if (!best) return player.pos.clone().sub(p).setY(0);
   return centerOf(best[0], best[1]).sub(p).setY(0);
 }
@@ -855,7 +998,10 @@ function walkable(a, b) {
 }
 function los(a, b) {
   const dx = b.x - a.x, dz = b.z - a.z, n = Math.ceil(Math.hypot(dx, dz) / 0.5);
-  for (let i = 1; i < n; i++) { const x = a.x + dx * i / n, z = a.z + dz * i / n; const [c, r] = cellOf(x, z); if (blocksSight(c, r)) return false; }
+  const fa = MAP2 && a.y > FL * 0.5 + (a === camera.position ? 1.6 : 0) ? 1 : 0, fb = MAP2 && b.y > FL * 0.5 + 1.0 ? 1 : 0;
+  if (fa !== fb) { const lo = fa < fb ? a : b; const [lc, lr] = cellOf(lo.x, lo.z); if (!(at2(lc, lr) === ' ' || isStair(lc, lr))) return false; }
+  const f = fa === fb ? fa : 1;
+  for (let i = 1; i < n; i++) { const x = a.x + dx * i / n, z = a.z + dz * i / n; const [c, r] = cellOf(x, z); if (wallF(c, r, f)) return false; }
   return true;
 }
 function resolveCollision(p, rad) {
@@ -900,7 +1046,7 @@ const teddyGeo = (() => { const g = new THREE.Group(); const m = new THREE.MeshS
 const THROW_GEO = { teddy: teddyGeo, pipe: pipeGeo, violin: violinGeo, hammer: hammerGeo, agal: agalGeo, slipper: slipperGeo, pistol: pistolGeo, syringe: syringeGeo, briefcase: briefcaseGeo, helmet: helmetGeo, arm: armGeo, fork: forkGeo, pan: panGeo, bag: bagGeo, box: boxGeo, bucket: bucketGeo, scissors: scissorsGeo };
 function throwAt(z) {
   const o = (THROW_GEO[z.t.throws] || bagGeo).clone();
-  const from = z.pos.clone().setY(1.5); const to = player.pos.clone().setY(1.3).add(new THREE.Vector3(rnd(-.5, .5), 0, rnd(-.5, .5)));
+  const from = z.pos.clone(); from.y += 1.5; const to = player.pos.clone(); to.y += 1.3; to.add(new THREE.Vector3(rnd(-.5, .5), 0, rnd(-.5, .5)));
   const T = from.distanceTo(to) / 9; o.position.copy(from); scene.add(o);
   projectiles.push({ o, from, to, T, t: 0 }); sfxWhoosh();
 }
@@ -909,7 +1055,7 @@ const hazards = [];
 const dotTex = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.6, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(32, 32, 31, 0, Math.PI * 2); g.fill(); });
 const toxicMat = new THREE.SpriteMaterial({ map: dotTex, color: 0x7dff3a, transparent: true, opacity: .8, depthWrite: false });
 function explodeBloater(z) {
-  const p = z.pos.clone().setY(1.1); sfxSplat(); sfxBoom();
+  const p = z.pos.clone(); p.y += 1.1; sfxSplat(); sfxBoom();
   for (let i = 0; i < 40; i++) { const s = new THREE.Sprite(toxicMat); s.scale.setScalar(rnd(.15, .4)); s.position.copy(p); scene.add(s); gore.push({ s, v: new THREE.Vector3(rnd(-4, 4), rnd(1, 5), rnd(-4, 4)), t: 0 }); }
   const l = new THREE.PointLight(0x7dff3a, 30, 9, 2); l.position.copy(p); scene.add(l); hazards.push({ kind: 'flash', l, t: 0, life: .5 });
   const d = z.pos.distanceTo(player.pos);
@@ -918,7 +1064,7 @@ function explodeBloater(z) {
   z.obj.visible = false;
 }
 function spawnFire(p) {
-  const g = new THREE.Group(); g.position.copy(p).setY(0.02); scene.add(g);
+  const g = new THREE.Group(); g.position.copy(p); g.position.y += 0.02; scene.add(g);
   const disc = new THREE.Mesh(new THREE.CircleGeometry(1.5, 24), new THREE.MeshBasicMaterial({ color: 0xff5a00, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false }));
   disc.rotation.x = -Math.PI / 2; g.add(disc);
   const l = new THREE.PointLight(0xff6a1a, 18, 7, 2); l.position.y = 1; g.add(l);
@@ -926,7 +1072,7 @@ function spawnFire(p) {
 }
 function callHorde(z, n) {
   const types = normalTypes();
-  for (let i = 0; i < n; i++) { const off = new THREE.Vector3(rnd(-3, 3), 0, rnd(-3, 3)); const p = z.pos.clone().add(off); const [c, r] = cellOf(p.x, p.z); if (solid(c, r)) p.copy(z.pos); const nz = new Zombie(types[Math.floor(Math.random() * types.length)], p); nz.state = 'chase'; zombies.push(nz); }
+  for (let i = 0; i < n; i++) { const off = new THREE.Vector3(rnd(-3, 3), 0, rnd(-3, 3)); const p = z.pos.clone().add(off); const [c, r] = cellOf(p.x, p.z); CF = z.f || 0; if (solid(c, r) || isStair(c, r)) p.copy(z.pos); const nz = new Zombie(types[Math.floor(Math.random() * types.length)], p); nz.state = 'chase'; zombies.push(nz); }
   updateHud();
 }
 let toxicT = 0;
@@ -936,7 +1082,7 @@ function updateHazards(dt) {
     // fire: flicker, embers, burns the player standing in it
     h.l.intensity = 14 + Math.sin(h.t * 31) * 4 + Math.random() * 3; h.disc.material.opacity = .35 + Math.random() * .15;
     if (Math.random() < .5) { const s = new THREE.Sprite(fireMat.clone()); s.scale.setScalar(rnd(.15, .45)); s.position.copy(h.g.position).add(new THREE.Vector3(rnd(-1.2, 1.2), .2, rnd(-1.2, 1.2))); scene.add(s); gore.push({ s, v: new THREE.Vector3(rnd(-.3, .3), rnd(1.5, 3), rnd(-.3, .3)), t: 0, up: true }); }
-    h.tick -= dt; if (h.tick <= 0 && player.alive && h.g.position.distanceTo(player.pos.clone().setY(0.02)) < 1.6) { h.tick = 0.4; hurt(6, 'fire'); }
+    h.tick -= dt; if (h.tick <= 0 && player.alive && h.g.position.distanceTo(player.pos.clone().setY(player.pos.y + 0.02)) < 1.6) { h.tick = 0.4; hurt(6, 'fire'); }
     if (h.t > h.life) { scene.remove(h.g); hazards.splice(i, 1); }
   }
   if (toxicT > 0) { toxicT -= dt; bctx.fillStyle = `rgba(90,200,40,${Math.min(.35, toxicT * .14)})`; bctx.fillRect(0, 0, blood.width, blood.height); }
@@ -947,8 +1093,8 @@ function updateProjectiles(dt) {
     const p = projectiles[i]; p.t += dt; const k = p.t / p.T;
     p.o.position.lerpVectors(p.from, p.to, Math.min(k, 1.3)); p.o.position.y += Math.sin(Math.min(k, 1) * Math.PI) * 1.2;
     p.o.rotation.x += dt * 12; p.o.rotation.y += dt * 7;
-    if (k >= 1 && !p.done) { p.done = true; const d = p.o.position.clone().setY(0).distanceTo(player.pos.clone().setY(0)); if (d < 1.1 && player.alive) hurt(10, 'throw'); }
-    if (k > 1.3 || p.o.position.y < 0) { scene.remove(p.o); projectiles.splice(i, 1); }
+    if (k >= 1 && !p.done) { p.done = true; const d = Math.hypot(p.o.position.x - player.pos.x, p.o.position.z - player.pos.z); if (d < 1.1 && Math.abs(p.to.y - 1.3 - player.pos.y) < 2 && player.alive) hurt(10, 'throw'); }
+    if (k > 1.3 || p.o.position.y < p.to.y - 2) { scene.remove(p.o); projectiles.splice(i, 1); }
   }
 }
 
@@ -1020,7 +1166,7 @@ function pickTarget() {
   const w = WEAPONS[weaponIdx]; const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
   let best = null, bs = 1e9;
   for (const z of zombies) {
-    if (z.dead) continue; const c = z.pos.clone().setY(1.2); const d = c.clone().sub(camera.position); const dist = d.length();
+    if (z.dead) continue; const c = z.pos.clone(); c.y += 1.2; const d = c.clone().sub(camera.position); const dist = d.length();
     if (dist > w.range) continue; d.normalize(); const ang = Math.acos(THREE.MathUtils.clamp(d.dot(fwd), -1, 1));
     const lim = z === target ? 0.6 : 0.42; if (ang > lim) continue; if (!los(camera.position, c)) continue;
     const s = ang * 4 + dist * 0.05; if (s < bs) { bs = s; best = z; }
@@ -1032,7 +1178,7 @@ function updateShooting(dt) {
   if (reloadT > 0) { reloadT -= dt; if (reloadT <= 0) { reloadT = 0; const take = Math.min(w.mag - ammo[weaponIdx], reserve[weaponIdx]); ammo[weaponIdx] += take; reserve[weaponIdx] -= take; updateAmmo(); } }
   pickTarget();
   if (target) {
-    const p = target.pos.clone().setY(1.15).project(camera);
+    const p = target.pos.clone(); p.y += 1.15; p.project(camera);
     reticle.style.left = ((p.x + 1) / 2 * innerWidth) + 'px'; reticle.style.top = ((1 - p.y) / 2 * innerHeight) + 'px'; reticle.classList.add('lock');
     if (w.spin) spin = Math.min(w.spin, spin + dt);
     if (reloadT <= 0 && fireCd <= 0 && (!w.spin || spin >= w.spin)) { if (ammo[weaponIdx] > 0) { fire(w); fireCd = w.rate; ammo[weaponIdx]--; updateAmmo(); if (!ammo[weaponIdx]) startReload(); } else startReload(); }
@@ -1145,13 +1291,13 @@ function revive() {
 function spawnPoint() {
   buildFlow();
   const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-  const cand = []; let wsum = 0;
-  for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++) {
-    if (solid(c, r) || flow[r * COLS + c] >= 1e9) continue;
-    const p = centerOf(c, r); const d = p.clone().sub(player.pos); d.y = 0; const dist = d.length();
-    if (dist < 12 || dist > 28) continue;
+  const cand = []; let wsum = 0; const N = ROWS * COLS;
+  for (let f = 0; f < (MAP2 ? 2 : 1); f++) for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++) {
+    if (solidF(c, r, f) || isStair(c, r) || flow[f * N + r * COLS + c] >= 1e9) continue;
+    const p = centerOf(c, r); p.y = f * FL; const d = p.clone().sub(player.pos); const dy = Math.abs(d.y); d.y = 0; const dist = d.length();
+    if (dist + dy < 12 || dist > 28) continue;
     const dot = d.normalize().dot(fwd); // 1 = in front
-    const w = dot > 0.5 ? 0.4 : dot > -0.2 ? 2 : 3; cand.push([p, w]); wsum += w;
+    const w = (dot > 0.5 ? 0.4 : dot > -0.2 ? 2 : 3) * (f ? 0.8 : 1); cand.push([p, w]); wsum += w;
   }
   if (!cand.length) return spawns[Math.floor(Math.random() * spawns.length)].clone();
   let k = Math.random() * wsum; for (const [p, w] of cand) { if ((k -= w) <= 0) return p.clone().add(new THREE.Vector3(rnd(-1, 1), 0, rnd(-1, 1))); }
@@ -1172,12 +1318,12 @@ const holeTex = canvasTex(256, 256, (g, w, h) => {
 });
 const holeMat = new THREE.MeshBasicMaterial({ map: holeTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
 function breakWindow(b) {
-  const hole = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.3), holeMat);
-  hole.position.copy(b.p).addScaledVector(b.n, -0.43); hole.position.y = 6.35; hole.lookAt(hole.position.clone().add(b.n)); hole.rotation.z += rnd(-.3, .3); scene.add(hole); holes.push(hole);
+  const hole = new THREE.Mesh(new THREE.PlaneGeometry(b.hw || 2.1, b.hh || 2.3), holeMat);
+  hole.position.copy(b.p).addScaledVector(b.n, b.hy ? 0.45 : -0.43); hole.position.y = b.hy || 6.35; hole.lookAt(hole.position.clone().add(b.n)); hole.rotation.z += rnd(-.3, .3); scene.add(hole); holes.push(hole);
   while (holes.length > 12) scene.remove(holes.shift());
   const t = new THREE.Vector3(-b.n.z, 0, b.n.x);
   for (let i = 0; i < 26; i++) {
-    const m = new THREE.Mesh(shardGeos[i % 3], shardMat); m.position.copy(hole.position).addScaledVector(t, rnd(-.7, .7)); m.position.y += rnd(-.8, .8);
+    const m = new THREE.Mesh(shardGeos[i % 3], shardMat); m.position.copy(hole.position).addScaledVector(t, rnd(-.7, .7)); m.position.y += rnd(-.8, .8) * ((b.hh || 2.3) / 2.3);
     scene.add(m); shards.push({ m, v: b.n.clone().multiplyScalar(rnd(1.5, 4.5)).addScaledVector(t, rnd(-1.5, 1.5)).setY(rnd(-.5, 2.5)), w: new THREE.Vector3(rnd(-12, 12), rnd(-12, 12), rnd(-12, 12)), t: 0, rest: false });
   }
   while (shards.length > 160) scene.remove(shards.shift().m);
@@ -1193,11 +1339,11 @@ const dustMat = new THREE.SpriteMaterial({ map: dotTex, color: 0x9a8f86, transpa
 function landDust(p) { for (let i = 0; i < 10; i++) { const s = new THREE.Sprite(dustMat.clone()); s.scale.setScalar(rnd(.3, .7)); s.position.set(p.x + rnd(-.3, .3), .15, p.z + rnd(-.3, .3)); scene.add(s); gore.push({ s, v: new THREE.Vector3(rnd(-2, 2), rnd(.2, .8), rnd(-2, 2)), t: 0, up: true }); } }
 function dropZombie(type) {
   const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); const cand = []; let wsum = 0;
-  for (const b of balcony) { const d = b.p.clone().setY(0).sub(player.pos.clone().setY(0)); const dist = d.length(); if (dist < 5 || dist > 17) continue;
+  for (const b of balcony) { const d = b.p.clone().setY(0).sub(player.pos.clone().setY(0)); const dist = d.length(); if (dist < 5 || dist > 17 || (MAP2 && Math.hypot(b.p.x - player.pos.x, b.p.z - player.pos.z) < 7 && player.f)) continue;
     const w = d.normalize().dot(fwd) > 0.35 ? 4 : 1; cand.push([b, w]); wsum += w; }
   if (!cand.length) return false;
   let k = Math.random() * wsum, b = cand[0][0]; for (const [x, w] of cand) if ((k -= w) <= 0) { b = x; break; }
-  const from = b.p.clone(); let to = from.clone().addScaledVector(b.n, rnd(1.8, 2.8)).setY(0); { const [c, r] = cellOf(to.x, to.z); if (solid(c, r)) to = from.clone().addScaledVector(b.n, 0.9).setY(0); }
+  const from = b.p.clone(); let to = from.clone().addScaledVector(b.n, rnd(1.8, 2.8)).setY(0); { CF = 0; const [c, r] = cellOf(to.x, to.z); if (solid(c, r) || isStair(c, r)) to = from.clone().addScaledVector(b.n, 0.9).setY(0); }
   const z = new Zombie(type, from); z.state = 'drop'; z.obj.rotation.y = Math.atan2(b.n.x, b.n.z);
   z.drop = { t: 0, wait: rnd(.55, 1.0), T: rnd(.75, .9), from, to, n: b.n.clone(), jumped: false };
   zombies.push(z); breakWindow(b);
@@ -1217,19 +1363,20 @@ const ammoCanGeo = (() => { const g = new THREE.Group();
   for (let i = 0; i < 5; i++) { const b = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .16, 10), brass); const t = new THREE.Mesh(new THREE.ConeGeometry(.03, .07, 10), tip); t.position.y = .115; b.add(c, t); b.position.set(-.16 + i * .08, .27, 0); g.add(b); }
   return g; })();
 function addAmmoBox(p) {
-  const g = ammoCanGeo.clone(); g.position.set(p.x, .9, p.z); scene.add(g);
+  const g = ammoCanGeo.clone(); const by = p.y || 0; g.position.set(p.x, by + .9, p.z); scene.add(g);
   const l = new THREE.PointLight(0xffc040, 4, 4, 2); l.position.y = .3; g.add(l);
-  ammoBoxes.push({ g, p: new THREE.Vector3(p.x, 0, p.z) });
+  ammoBoxes.push({ g, p: new THREE.Vector3(p.x, by, p.z) });
   while (ammoBoxes.length > 8) scene.remove(ammoBoxes.shift().g);
 }
 function randomFloorNear(minD, maxD) {
-  for (let k = 0; k < 60; k++) { const r = Math.floor(Math.random() * MAP.length), c = Math.floor(Math.random() * MAP[r].length); if (solid(c, r) || MAP[r][c] === ' ') continue; const p = centerOf(c, r); const d = p.distanceTo(player.pos.clone().setY(0)); if (d >= minD && d <= maxD) return p; }
+  CF = 0;
+  for (let k = 0; k < 60; k++) { const r = Math.floor(Math.random() * MAP.length), c = Math.floor(Math.random() * MAP[r].length); if (solid(c, r) || MAP[r][c] === ' ') continue; const p = centerOf(c, r); const d = p.distanceTo(player.pos); if (d >= minD && d <= maxD) return p; }
   return null;
 }
 function updateAmmoBoxes(dt) {
   const t = performance.now() / 300;
-  for (let i = ammoBoxes.length - 1; i >= 0; i--) { const a = ammoBoxes[i]; a.g.rotation.y += dt * 2; a.g.position.y = .9 + Math.sin(t + i) * .1;
-    if (player.alive && a.p.distanceTo(player.pos.clone().setY(0)) < 1.3) { scene.remove(a.g); ammoBoxes.splice(i, 1); for (let j = 0; j < WEAPONS.length; j++) reserve[j] += WEAPONS[j].mag * (j === weaponIdx ? 2 : 1); say('+ذخيرة', 1.2); sfxReload(WEAPONS[weaponIdx]); updateAmmo(); if (!ammo[weaponIdx]) startReload(); } }
+  for (let i = ammoBoxes.length - 1; i >= 0; i--) { const a = ammoBoxes[i]; a.g.rotation.y += dt * 2; a.g.position.y = a.p.y + .9 + Math.sin(t + i) * .1;
+    if (player.alive && Math.hypot(a.p.x - player.pos.x, a.p.z - player.pos.z) < 1.3 && Math.abs(a.p.y - player.pos.y) < 2) { scene.remove(a.g); ammoBoxes.splice(i, 1); for (let j = 0; j < WEAPONS.length; j++) reserve[j] += WEAPONS[j].mag * (j === weaponIdx ? 2 : 1); say('+ذخيرة', 1.2); sfxReload(WEAPONS[weaponIdx]); updateAmmo(); if (!ammo[weaponIdx]) startReload(); } }
 }
 function nextWave() {
   wave++; spawnQueue = Math.min(30, 4 + wave * 3 + (LEVEL === 'hospital' ? 2 : 0)); spawnT = 0.5;
@@ -1258,7 +1405,7 @@ function restart() {
   for (let i = 0; i < WEAPONS.length; i++) { ammo[i] = WEAPONS[i].mag; reserve[i] = WEAPONS[i].mag * 3; } reloadT = 0; for (const a of ammoBoxes) scene.remove(a.g); ammoBoxes.length = 0;
   for (const z of zombies) scene.remove(z.obj); zombies.length = 0; for (const p of projectiles) scene.remove(p.o); projectiles.length = 0; for (const h of hazards) scene.remove(h.g || h.l); hazards.length = 0; specialQueue = []; pendingDrops = []; toxicT = 0; for (const s of shards) scene.remove(s.m); shards.length = 0; for (const h of holes) scene.remove(h); holes.length = 0;
   revived = false; wave = 0; kills = 0; player.hp = 100; player.alive = true; player.yaw = 0; player.pitch = 0;
-  const s = MAP.findIndex(r => r.includes('@')); player.pos.copy(centerOf(MAP[s].indexOf('@'), s)); player.safe.copy(player.pos);
+  const s = MAP.findIndex(r => r.includes('@')); player.pos.copy(centerOf(MAP[s].indexOf('@'), s)); player.f = 0; player.safeF = 0; player.safe.copy(player.pos); CF = 0; resetDoors();
   for (const m of medkits) { m.taken = false; m.g.visible = true; }
   drops.length = 0; document.getElementById('over').style.display = 'none'; nextWave();
 }
@@ -1278,21 +1425,21 @@ function tick() {
     if (player.alive && len > 0.05) {
       const back = mz > 0 ? 0.7 : 1; const sp = 4.2 * back;
       const f = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)), r = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
-      const d = f.multiplyScalar(-mz).add(r.multiplyScalar(mx)).multiplyScalar(sp * dt); moveWithCollision(player.pos, d, 0.4); { const [pc, pr] = cellOf(player.pos.x, player.pos.z); if (solid(pc, pr)) player.pos.copy(player.safe); else player.safe.copy(player.pos); } player.bob += dt * 9 * Math.min(1, len);
+      const d = f.multiplyScalar(-mz).add(r.multiplyScalar(mx)).multiplyScalar(sp * dt); CF = player.f; moveWithCollision(player.pos, d, 0.4); { const [pc, pr] = cellOf(player.pos.x, player.pos.z); if (solid(pc, pr)) { player.pos.copy(player.safe); player.f = player.safeF ?? player.f; } else { settle(player); player.safe.copy(player.pos); player.safeF = player.f; } } player.bob += dt * 9 * Math.min(1, len);
     }
     // pickups
-    for (const m of medkits) { if (m.taken) continue; m.g.rotation.y += dt * 2; m.g.position.y = 1.0 + Math.sin(performance.now() / 300) * .12; if (m.p.distanceTo(player.pos.clone().setY(0)) < 1.3 && player.hp < 100) { m.taken = true; m.g.visible = false; player.hp = Math.min(100, player.hp + 40); say('+٤٠ صحة', 1.2); updateHud(); } }
+    for (const m of medkits) { if (m.taken) continue; m.g.rotation.y += dt * 2; m.g.position.y = m.p.y + 1.0 + Math.sin(performance.now() / 300) * .12; if (Math.hypot(m.p.x - player.pos.x, m.p.z - player.pos.z) < 1.3 && Math.abs(m.p.y - player.pos.y) < 2 && player.hp < 100) { m.taken = true; m.g.visible = false; player.hp = Math.min(100, player.hp + 40); say('+٤٠ صحة', 1.2); updateHud(); } }
     player.shake = Math.max(0, player.shake - dt);
     const sh = player.shake * 0.25;
-    camera.position.set(player.pos.x + rnd(-sh, sh) * .3, 1.62 + Math.sin(player.bob) * 0.035 + rnd(-sh, sh) * .2, player.pos.z);
+    camera.position.set(player.pos.x + rnd(-sh, sh) * .3, player.pos.y + 1.62 + Math.sin(player.bob) * 0.035 + rnd(-sh, sh) * .2, player.pos.z);
     camera.rotation.set(player.pitch + rnd(-sh, sh) * .1, player.yaw, 0);
-    if (!player.alive) { camera.position.y = Math.max(0.4, camera.position.y - 1.2); camera.rotation.z = 0.5; }
+    if (!player.alive) { camera.position.y = Math.max(player.pos.y + 0.4, camera.position.y - 1.2); camera.rotation.z = 0.5; }
     buildFlow();
     for (let i = zombies.length - 1; i >= 0; i--) if (!zombies[i].update(dt)) { scene.remove(zombies[i].obj); zombies.splice(i, 1); }
     // separation
-    for (let i = 0; i < zombies.length; i++) for (let j = i + 1; j < zombies.length; j++) { const a = zombies[i], b = zombies[j]; if (a.dead || b.dead || a.state === 'drop' || b.state === 'drop') continue; const d = a.pos.clone().sub(b.pos); d.y = 0; const l = d.length(); if (l < 0.75 && l > 1e-3) { d.multiplyScalar((0.75 - l) / l * 0.5); a.pos.add(d); b.pos.sub(d); } }
+    for (let i = 0; i < zombies.length; i++) for (let j = i + 1; j < zombies.length; j++) { const a = zombies[i], b = zombies[j]; if (a.dead || b.dead || a.state === 'drop' || b.state === 'drop' || Math.abs(a.pos.y - b.pos.y) > 1.5) continue; const d = a.pos.clone().sub(b.pos); d.y = 0; const l = d.length(); if (l < 0.75 && l > 1e-3) { d.multiplyScalar((0.75 - l) / l * 0.5); a.pos.add(d); b.pos.sub(d); } }
     if (player.alive) { updateShooting(dt); if (!paused) updateSpawns(dt); }
-    updateDrops(dt); updateShards(dt); updateProjectiles(dt); updateAmmoBoxes(dt); updateGore(dt); updateHazards(dt);
+    updateDrops(dt); updateShards(dt); updateProjectiles(dt); updateDoors(dt); updateAmmoBoxes(dt); updateGore(dt); updateHazards(dt);
     // weapon sway / recoil
     gunKick = Math.max(0, gunKick - dt * 0.6);
     if (gun) { const W = WEAPONS[weaponIdx]; const rl = reloadT > 0 ? Math.sin(Math.PI * (1 - reloadT / W.reload)) : 0; gun.position.z = gunKick * 1.5; gun.rotation.x = gunKick * 3 - rl * 0.9; gun.rotation.z = rl * 0.5; gun.position.y = Math.sin(player.bob * 0.5) * 0.008 - rl * 0.22; }
