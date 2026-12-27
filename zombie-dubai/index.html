@@ -39,6 +39,10 @@ canvas{display:block}
 #menu .primary i{font-style:normal;font-size:14px;opacity:.85}
 #menu .ghost{font-weight:600;font-size:15px;background:#c13bff12;border:2px solid #c13bff;border-radius:10px;margin-top:min(12px,2vh);color:#dca0ff;text-shadow:0 0 3px #fff8,0 0 10px #c13bff;box-shadow:0 0 8px #c13bff,0 0 20px #c13bff66,inset 0 0 12px #c13bff55}
 #menu .ghost:hover{background:#c13bff2a}
+#levels{display:flex;gap:10px;width:min(100%,340px);margin-bottom:min(12px,2.2vh)}
+#menu .lvl{flex:1;width:auto;min-height:clamp(36px,9vh,44px);justify-content:center;gap:6px;font:700 15px Cairo,sans-serif;color:#b99acb;background:#0007;border:1.5px solid #4a2a5a;border-radius:8px;padding:0 10px;text-shadow:none}
+#menu .lvl em{font:600 10px Cairo,sans-serif;font-style:normal;color:#fff;background:#ff2a4d;border-radius:6px;padding:0 6px;box-shadow:0 0 8px #ff2a4d}
+#menu .lvl.on{color:#f3d4ff;border-color:#c13bff;background:#c13bff1c;text-shadow:0 0 3px #fff8,0 0 10px #c13bff;box-shadow:0 0 8px #c13bff,0 0 20px #c13bff66,inset 0 0 12px #c13bff44}
 #how{position:fixed;left:clamp(24px,5vw,72px);top:50%;transform:translateY(-50%);margin:0;width:min(40vw,360px);font:600 13px/1.9 Cairo,sans-serif;color:#ffd6f0;background:#0a0410cc;border:2px solid #c13bff;border-radius:12px;box-shadow:0 0 10px #c13bff,0 0 26px #c13bff66,inset 0 0 14px #c13bff44;padding:12px 18px;text-shadow:0 0 6px #ff4fb066}
 #how b{color:#fff;text-shadow:0 0 4px #fff,0 0 10px #ff2a4d}
 #menu .foot{position:absolute;left:0;right:0;bottom:0;padding:0 clamp(24px,5vw,72px) max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:16px;direction:rtl}
@@ -57,6 +61,7 @@ canvas{display:block}
 <h1>زومبي <span>دبي</span></h1>
 <div class="line"></div>
 <p class="sub">المول اتملى زومبي. لف في المحلات وخلّص عليهم قبل ما يعضّوك.</p>
+<div id="levels"><button class="lvl" data-l="mall" type="button">المول</button><button class="lvl" data-l="hospital" type="button">المستشفى <em>جديد</em></button></div>
 <button id="start" class="primary" disabled><span>ابدأ اللعب</span><i>◀</i></button>
 <button id="howBtn" class="ghost" type="button"><span>طريقة اللعب</span><i style="font-style:normal">؟</i></button>
 <div id="how" hidden><b>الشمال:</b> اسحب عشان تمشي<br><b>اليمين:</b> اسحب عشان تلف وتبص<br><b>الضرب:</b> السلاح بيضرب لوحده لما المؤشر يمسك زومبي<br><b>↻ خزنة:</b> تغيير الخزنة · <b>✚</b> صحة · <b>علبة الذخيرة</b> رصاص</div>
@@ -110,6 +115,7 @@ window.__err=function(m){var e=document.getElementById('err');if(e)e.textContent
 window.addEventListener('error',function(e){__err('JS: '+(e.message||e.type)+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:''));},true);
 window.addEventListener('unhandledrejection',function(e){__err('P: '+(e.reason&&(e.reason.message||e.reason)));});
 setTimeout(function(){if(!window.__gameStarted)__err('game.js لسه ما اشتغلش (ممكن المتصفح قديم أو النت بطيء)');},20000);
+document.querySelectorAll(".lvl").forEach(function(b){b.onclick=function(){if(window.__pickLevel)window.__pickLevel(b.dataset.l);};});
 document.getElementById("howBtn").onclick=function(){var h=document.getElementById("how");h.hidden=!h.hidden;};
 </script>
 <script type="importmap">
