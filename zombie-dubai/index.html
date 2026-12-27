@@ -6,7 +6,7 @@
 <title>زومبي دبي</title>
 <meta name="claude:search" content="A first-person zombie shooter set in an abandoned shopping mall, playable on a phone with a touch joystick. Cartoon zombies of everyday people chase, jump at and bite the player while the weapon auto-aims and fires. Neon-lit shops, a flashlight and blood on the screen when bitten.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;900&family=Lalezar&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{--acc:#ff7a1a;--ink:#fff;--bad:#e3263a;--ok:#3ee08a}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -19,25 +19,50 @@ canvas{display:block}
 </head>
 <body>
 <style>
-#menu{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:radial-gradient(circle at 50% 35%,#3a1d52 0,#140b1f 55%,#07060c 100%)}
-#menu .box{text-align:center;padding:24px;max-width:560px}
-#menu h1{font-size:clamp(40px,9vw,72px);line-height:1.05;font-weight:900;color:#b6ff5c;text-shadow:0 0 24px #6bff2a88,0 4px 0 #2b4d0e}
-#menu p{font-size:16px;opacity:.85;margin:10px 0 22px}
-#menu button,.btn{font:900 20px Cairo,sans-serif;color:#1b0f00;background:var(--acc);border:0;border-radius:16px;padding:14px 40px;min-height:48px;cursor:pointer;box-shadow:0 6px 0 #9a3f00}
-#menu button:disabled{opacity:.5}
-#bar{height:8px;background:#ffffff22;border-radius:8px;margin:0 auto 18px;max-width:320px;overflow:hidden}
-#bar i{display:block;height:100%;width:0;background:#b6ff5c;transition:width .2s}
-#load{font-size:14px;opacity:.75;margin-bottom:10px}
-#hint{font-size:13px;opacity:.6;margin-top:16px}
+#menu{position:fixed;inset:0;z-index:20;overflow:hidden;background:linear-gradient(270deg,#050407 0%,#050407ee 30%,#05040799 52%,#05040722 75%,#05040755 100%)}
+#menu .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 30% 55%,transparent 30%,#000a 75%,#000 100%)}
+#menu .grain{position:absolute;inset:-50%;pointer-events:none;opacity:.13;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain .6s steps(4) infinite}
+#menu .scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000001f 2px 3px)}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}100%{transform:translate(1%,3%)}}
+#menu .panel{position:absolute;top:0;bottom:0;right:0;width:min(46vw,560px);display:flex;flex-direction:column;justify-content:center;padding:0 clamp(24px,5vw,72px) 44px;gap:4px}
+#menu .tag{margin-top:24px;font:600 clamp(11px,1.4vw,14px) Oswald,sans-serif;letter-spacing:.55em;color:#c41c24;direction:ltr;text-align:right;opacity:.9}
+#menu h1{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:clamp(44px,min(8.5vw,19vh),118px);line-height:1.05;white-space:nowrap;color:#e8e1cf;filter:url(#rough);text-shadow:0 6px 30px #000;margin:4px 0 2px;animation:flick 6s infinite}
+#menu h1 span{color:#b5121b;text-shadow:0 0 28px #b5121b66,0 6px 30px #000}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.55}94%{opacity:1}96%{opacity:.7}97%{opacity:1}}
+#menu .line{height:2px;width:120px;background:linear-gradient(270deg,#b5121b,transparent);margin:min(8px,1.5vh) 0 min(12px,2.5vh)}
+#menu .sub{font:600 clamp(12px,min(1.6vw,3.4vh),16px)/1.6 Cairo,sans-serif;color:#b9b2a4;max-width:420px;margin-bottom:min(22px,4vh)}
+#menu button{font-family:Cairo,sans-serif;cursor:pointer;border:0;color:#fff;display:flex;align-items:center;justify-content:space-between;width:min(100%,340px);min-height:clamp(42px,11vh,54px);padding:0 22px;transition:transform .15s,background .2s,box-shadow .2s}
+#menu .primary{font-weight:900;font-size:19px;background:linear-gradient(90deg,#7d0a10,#c41c24);clip-path:polygon(0 0,100% 0,100% 70%,94% 100%,0 100%);box-shadow:0 10px 30px #c41c2433}
+#menu .primary:not(:disabled):hover,#menu .primary:not(:disabled):active{transform:translateX(-4px);box-shadow:0 10px 40px #c41c2477}
+#menu .primary:disabled{background:#1b1719;color:#6d6560;cursor:default}
+#menu .primary i{font-style:normal;font-size:14px;opacity:.85}
+#menu .ghost{font-weight:600;font-size:15px;background:#ffffff08;border-right:2px solid #ffffff30;margin-top:min(10px,2vh);color:#cfc8ba}
+#menu .ghost:hover{background:#ffffff14;border-right-color:#c41c24}
+#how{position:fixed;left:clamp(24px,5vw,72px);top:50%;transform:translateY(-50%);margin:0;width:min(40vw,360px);font:600 13px/1.9 Cairo,sans-serif;color:#a9a296;background:#0008;border-right:2px solid #c41c24;padding:10px 16px}
+#how b{color:#e8e1cf}
+#menu .foot{position:absolute;left:0;right:0;bottom:0;padding:0 clamp(24px,5vw,72px) max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:16px;direction:rtl}
+#load{font:600 12px Cairo,sans-serif;color:#8d867a;white-space:nowrap;min-width:150px}
+#bar{flex:1;height:3px;background:#ffffff12;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(270deg,#ff3a3a,#8a0d14);box-shadow:0 0 10px #ff2a2a;transition:width .3s}
+#menu .ver{font:500 11px Oswald,sans-serif;letter-spacing:.2em;color:#5d574f;direction:ltr}
+#err{position:absolute;bottom:40px;left:clamp(24px,5vw,72px);right:clamp(24px,5vw,72px);font-size:12px;color:#ff8a8a;direction:ltr;white-space:pre-wrap}
+@media (max-width:700px),(orientation:portrait){#menu .panel{width:100%;left:0}#menu{background:linear-gradient(0deg,#050407 0%,#050407dd 45%,#05040755 100%)}}
 </style>
-<div id="menu"><div class="box">
-<h1>زومبي دبي</h1>
-<p>المول اتملى زومبي. لف في المحلات وخلّص عليهم قبل ما يعضّوك.</p>
-<div id="load">بيحمّل المحرك…</div><div id="err" style="font-size:12px;color:#ff8a8a;direction:ltr;margin-bottom:8px;white-space:pre-wrap"></div>
-<div id="bar"><i></i></div>
-<button id="start" disabled>ابدأ</button>
-<div id="hint">الشمال: امشي · اليمين: اسحب عشان تلف · السلاح بيضرب لوحده لما المؤشر يمسك زومبي</div>
-</div></div>
+<svg width="0" height="0" style="position:absolute"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter></svg>
+<div id="menu">
+<div class="vig"></div><div class="scan"></div><div class="grain"></div>
+<div class="panel">
+<div class="tag">ZOMBIE&nbsp;DUBAI</div>
+<h1>زومبي <span>دبي</span></h1>
+<div class="line"></div>
+<p class="sub">المول اتملى زومبي. لف في المحلات وخلّص عليهم قبل ما يعضّوك.</p>
+<button id="start" class="primary" disabled><span>ابدأ اللعب</span><i>◀</i></button>
+<button id="howBtn" class="ghost" type="button"><span>طريقة اللعب</span><i style="font-style:normal">؟</i></button>
+<div id="how" hidden><b>الشمال:</b> اسحب عشان تمشي<br><b>اليمين:</b> اسحب عشان تلف وتبص<br><b>الضرب:</b> السلاح بيضرب لوحده لما المؤشر يمسك زومبي<br><b>↻ خزنة:</b> تغيير الخزنة · <b>✚</b> صحة · <b>علبة الذخيرة</b> رصاص</div>
+</div>
+<div id="err"></div>
+<div class="foot"><div id="load">بيحمّل المحرك…</div><div id="bar"><i></i></div><div class="ver">v1.0</div></div>
+</div>
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}
@@ -59,8 +84,9 @@ canvas{display:block}
 #joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#ffffff55}
 #rot{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:#07060cee;text-align:center;font-size:20px;padding:24px}
 @media (orientation:portrait) and (max-width:700px){#rot.on{display:grid}}
-#over{position:fixed;inset:0;z-index:25;display:none;place-items:center;background:#300008cc;text-align:center}
-#over h2{font-size:clamp(34px,8vw,60px);font-weight:900;color:#ff5b6b;margin-bottom:8px}
+#over{position:fixed;inset:0;z-index:25;display:none;place-items:center;background:radial-gradient(ellipse,#3a0006cc,#000e);text-align:center}
+#over h2{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:clamp(48px,10vw,96px);color:#c41c24;filter:url(#rough);text-shadow:0 0 30px #c41c2466;margin-bottom:8px}
+.btn{font:900 18px Cairo,sans-serif;color:#fff;background:linear-gradient(90deg,#7d0a10,#c41c24);border:0;clip-path:polygon(0 0,100% 0,100% 70%,94% 100%,0 100%);padding:14px 48px;min-height:52px;cursor:pointer}
 #over p{margin-bottom:18px}
 </style>
 <canvas id="c"></canvas>
@@ -76,13 +102,14 @@ canvas{display:block}
   <button id="rbtn">↻ خزنة</button>
 </div>
 <div id="rot">لف الموبايل بالعرض عشان تلعب أحسن</div>
-<div id="over"><div><h2>اتعضّيت!</h2><p id="overtxt"></p><button class="btn" id="revive" style="display:none;margin-left:10px;background:#1fa35a">🎬 اتفرّج على إعلان وكمّل</button><button class="btn" id="again">العب تاني</button><div id="rate" style="display:none;margin-top:18px"><div style="font-size:30px;color:#ffc83d;letter-spacing:4px">★★★★★</div><p>قيّمنا في جوجل إذا أعجبتك اللعبة</p><a class="btn" id="ratebtn" href="https://play.google.com/store/apps/details?id=com.nilesafe.zombiedubai" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">قيّم اللعبة</a></div></div></div>
+<div id="over"><div><h2>اتعضّيت!</h2><p id="overtxt"></p><button class="btn" id="again">العب تاني</button></div></div>
 
 <script>
 window.__err=function(m){var e=document.getElementById('err');if(e)e.textContent+=m+'\n';};
 window.addEventListener('error',function(e){__err('JS: '+(e.message||e.type)+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:''));},true);
 window.addEventListener('unhandledrejection',function(e){__err('P: '+(e.reason&&(e.reason.message||e.reason)));});
 setTimeout(function(){if(!window.__gameStarted)__err('game.js لسه ما اشتغلش (ممكن المتصفح قديم أو النت بطيء)');},20000);
+document.getElementById("howBtn").onclick=function(){var h=document.getElementById("how");h.hidden=!h.hidden;};
 </script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
