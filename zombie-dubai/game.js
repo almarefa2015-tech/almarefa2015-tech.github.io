@@ -68,21 +68,84 @@ const HOSP_MAP2 = [
   '#WWWbW#XXXXX#IIIbI#',
   '###################',
 ];
-const LEVELS = { mall: { map: MALL_MAP, map2: null, name: 'المول' }, hospital: { map: HOSP_MAP, map2: HOSP_MAP2, name: 'المستشفى' } };
+const OFFICE_MAP = [
+  '###################',
+  '#.d..........G....#',
+  '#.......d.d..G.tZ.#',
+  '#............GGDGG#',
+  '#.................#',
+  '#.d............d..#',
+  '#.....AAAZAAA.....#',
+  '#.#.M.ALAAALA.....#',
+  '##/#..AAAAAAA.....#',
+  '##/#..AAAKAAA.....#',
+  '##/#..AAAAAAA.....#',
+  '#.....ALAAALA.....#',
+  '#..d...........d..#',
+  '#.......Q.Q.......#',
+  '#GGDGG...@........#',
+  '#.Zt.G..d.d....Z..#',
+  '#....G..........d.#',
+  '###################',
+];
+const OFFICE_MAP2 = [
+  '###################',
+  '#.dt.G.......G....#',
+  '#....G..d.d..G.t..#',
+  '#GGDGG.......GGDGG#',
+  '#........Z........#',
+  '#.d............d..#',
+  '#.....       ...Z.#',
+  '#.....       ...#.#',
+  '##/#..       M.#/##',
+  '##/#..       ..#/##',
+  '##/#..       ..#/##',
+  '#.#...       .....#',
+  '#..dZ..........d..#',
+  '#.................#',
+  '#GGDGG............#',
+  '#..t.G..d.d.......#',
+  '#....G..........d.#',
+  '###################',
+];
+const OFFICE_MAP3 = [
+  '###################',
+  '#.dt.G.......G....#',
+  '#....G..d.d..G.t..#',
+  '#GGDGG.......GGDGG#',
+  '#.......LML.......#',
+  '#.d............d..#',
+  '#.....       .....#',
+  '#.....       .....#',
+  '#...Z.       ..#/##',
+  '#.....       ..#/##',
+  '#.....       ..#/##',
+  '#.....       ...#.#',
+  '#..d..........Zd..#',
+  '#........Z........#',
+  '#GGDGG.......GGDGG#',
+  '#..t.G..d.d..G.t..#',
+  '#....G.......G..d.#',
+  '###################',
+];
+const LEVELS = { mall: { map: MALL_MAP, map2: null, name: 'المول' }, hospital: { map: HOSP_MAP, map2: HOSP_MAP2, name: 'المستشفى' }, office: { map: OFFICE_MAP, map2: OFFICE_MAP2, map3: OFFICE_MAP3, name: 'المكاتب' } };
 let LEVEL = 'mall'; try { const l = localStorage.getItem('zd_level'); if (LEVELS[l]) LEVEL = l; } catch {}
-let MAP = LEVELS[LEVEL].map, MAP2 = LEVELS[LEVEL].map2;
+let MAP = LEVELS[LEVEL].map, MAP2 = LEVELS[LEVEL].map2, MAPS = [MAP, MAP2, LEVELS[LEVEL].map3].filter(Boolean);
 const CELL = 3; let ROWS = MAP.length, COLS = MAP[0].length;
 const FL = 4.5;                        // height of the second floor
 let CF = 0;                            // which floor solid()/blocksSight() test (0 ground, 1 upper)
 const at = (c, r) => (r < 0 || c < 0 || r >= ROWS || c >= COLS) ? '#' : MAP[r][c];
-const at2 = (c, r) => (!MAP2 || r < 0 || c < 0 || r >= ROWS || c >= COLS) ? '#' : MAP2[r][c];
-const SOLID = new Set(['#', 'G', 'R', 'C', 'E', 'K', 'L', 'b', 'o', 'S', 'Q']);
+const mapAt = (c, r, f) => { const M = MAPS[f]; return (!M || r < 0 || c < 0 || r >= ROWS || c >= COLS) ? '#' : M[r][c]; };
+const at2 = (c, r) => mapAt(c, r, 1);
+const NFL = () => MAPS.length;
+const floorOfY = y => Math.min(NFL() - 1, Math.max(0, Math.floor((y + 1.0) / FL)));
+const SOLID = new Set(['#', 'G', 'R', 'C', 'E', 'K', 'L', 'b', 'o', 'S', 'Q', 'd', 't', 'x']);
 const doorState = new Map();
 const doorOpen = (f, c, r) => { const d = doorState.get(f + ',' + c + ',' + r); return !d || d.open; };
-const isStair = (c, r) => !!MAP2 && at(c, r) === '/';
-function solidF(c, r, f) { if (isStair(c, r)) return false; const ch = f ? at2(c, r) : at(c, r); if (ch === 'D') return !doorOpen(f, c, r); if (f && ch === ' ') return true; return SOLID.has(ch); }
+const isStair = (c, r, f = 0) => NFL() > 1 && mapAt(c, r, f) === '/';
+function solidF(c, r, f) { const ch = mapAt(c, r, f); if (ch === '/' && NFL() > 1) return false; if (ch === 'D') return !doorOpen(f, c, r); if (f && ch === ' ') return true; return SOLID.has(ch); }
 const solid = (c, r) => solidF(c, r, CF);
-const wallF = (c, r, f) => { const ch = f ? at2(c, r) : at(c, r); return ch === '#' || (ch === 'D' && !doorOpen(f, c, r)); };
+const wallF = (c, r, f) => { const ch = mapAt(c, r, f); return ch === '#' || (ch === 'D' && !doorOpen(f, c, r)); };
 const blocksSight = (c, r) => wallF(c, r, CF);
 const cellOf = (x, z) => [Math.floor(x / CELL), Math.floor(z / CELL)];
 const centerOf = (c, r) => new THREE.Vector3(c * CELL + CELL / 2, 0, r * CELL + CELL / 2);
@@ -111,6 +174,9 @@ const ZTYPES = {
   doctor: { file: 'doctor.glb', hp: 110, walk: 1.05, run: 2.8, h: 1.78, throws: 'clipboard', jumpy: 0.35, hosp: true },
   surgeon: { file: 'surgeon.glb', hp: 120, walk: 1.15, run: 3.0, h: 1.78, throws: 'scalpel', jumpy: 0.5, hosp: true },
   patient: { file: 'patient.glb', hp: 90, walk: 0.95, run: 2.7, h: 1.72, throws: 'bedpan', jumpy: 0.4, hosp: true },
+  businessman: { file: 'businessman.glb', hp: 110, walk: 1.15, run: 3.1, h: 1.80, throws: 'laptop', jumpy: 0.45, office: true },
+  manager: { file: 'manager.glb', hp: 140, walk: 0.95, run: 2.6, h: 1.76, throws: 'mug', jumpy: 0.25, office: true },
+  officegirl: { file: 'officegirl.glb', hp: 85, walk: 1.2, run: 3.3, h: 1.68, throws: 'phone', jumpy: 0.6, office: true },
   shopper: { file: 'shopper.glb', hp: 100, walk: 1.1, run: 2.9, h: 1.75, throws: 'teddy', jumpy: 0.45 },
   plumber: { file: 'plumber.glb', hp: 120, walk: 1.0, run: 2.7, h: 1.76, throws: 'pipe', jumpy: 0.35 },
   carpenter: { file: 'carpenter.glb', hp: 115, walk: 1.05, run: 2.8, h: 1.72, throws: 'hammer', jumpy: 0.4 },
@@ -182,7 +248,7 @@ const wallTex = canvasTex(256, 256, (g, w, h) => {
 }, [1, 1]);
 
 const texLoader = new THREE.TextureLoader();
-const TEXB = { 'h_floor.webp': 'b4e91f0f05aa9f71eea06c70293713a0', 'h_wall.webp': '9c116347762237e71cc9af23cc4f04f3', 'h_facade.webp': '816598e1e5ee2e4383ef4d826012bd58', 'h_facade_glow.webp': 'e88a7af76271d414f47d01967b7802aa', 'h_ceiling.webp': 'd17c99bed8512ec652575af996e6cb70', 'ceiling.webp': '086e74b2cf63d931abefdce181d6ab43', 'facade.webp': 'd2734b0564c4611a1d2013be4a2a55bf', 'facade_glow.webp': '32978abb385943b1f4e4f6200fec46de', 'marble.webp': '1433a52903ed226d4fb4e17764a2dd29', 'palm.webp': '229a4040e71df8767c7db8423160fa28' };
+const TEXB = { 'h_floor.webp': 'b4e91f0f05aa9f71eea06c70293713a0', 'h_wall.webp': '9c116347762237e71cc9af23cc4f04f3', 'h_facade.webp': '816598e1e5ee2e4383ef4d826012bd58', 'h_facade_glow.webp': 'e88a7af76271d414f47d01967b7802aa', 'h_ceiling.webp': 'd17c99bed8512ec652575af996e6cb70', 'ceiling.webp': '086e74b2cf63d931abefdce181d6ab43', 'facade.webp': 'd2734b0564c4611a1d2013be4a2a55bf', 'facade_glow.webp': '32978abb385943b1f4e4f6200fec46de', 'marble.webp': '1433a52903ed226d4fb4e17764a2dd29', 'palm.webp': '229a4040e71df8767c7db8423160fa28', 'o_skyline.webp': '7f9e7ff5d22265c4a67bc706be351fd7', 'o_block.webp': '5f50876cad38bbeedaa3ea949e062c7e', 'o_metal.webp': '05055d473c82c5a6e606687017a28a52', 'o_concrete.webp': '1461082df7f9e2aeca0109c463d7912e' };
 const ON_ART = !(/github\.io$|^localhost$|^127\./.test(location.hostname) || location.protocol === 'file:');
 function texL(f, rep) { const t = texLoader.load(ON_ART && TEXB[f] ? '/_blob/' + TEXB[f] : 'tex/' + f); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; }
 floorTex.H = texL('marble.webp', [2, 2]);
@@ -193,7 +259,7 @@ const balcony = [];                    // second-floor windows zombies can smash
 // ---------- level ----------
 const level = new THREE.Group(); scene.add(level);
 const solidCells = [];
-function buildLevel() { if (LEVEL === 'hospital') return buildHospital(); return buildMall(); }
+function buildLevel() { if (LEVEL === 'hospital') return buildHospital(); if (LEVEL === 'office') return buildOffice(); return buildMall(); }
 function buildMall() {
   const floors = {}; const walls = [], glass = [];
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
@@ -629,20 +695,202 @@ function buildHospital() {
   const hs = canvasTex(1024, 192, (g, w, h) => { g.fillStyle = '#071318'; g.fillRect(0, 0, w, h); g.strokeStyle = '#5ad1ff'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.font = '900 104px Cairo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.shadowColor = '#5ad1ff'; g.shadowBlur = 24; g.fillStyle = '#bff0ff'; g.fillText('المستشفى العام ✚', w / 2, h / 2 + 6); });
   for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.3), new THREE.MeshBasicMaterial({ map: hs })); m.position.set(9 * CELL + 1.5, 7.6, 8.5 * CELL + s * .02); m.rotation.y = s > 0 ? 0 : Math.PI; level.add(m); }
 }
+// ================= OFFICE TOWER: three storeys around an open atrium =================
+const carpetTex = (a, b) => canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = a; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = Math.random() < .5 ? b : 'rgba(0,0,0,.18)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; for (let k = 0; k <= 4; k++) { g.beginPath(); g.moveTo(k * w / 4, 0); g.lineTo(k * w / 4, h); g.stroke(); g.beginPath(); g.moveTo(0, k * h / 4); g.lineTo(w, k * h / 4); g.stroke(); }
+  g.fillStyle = 'rgba(70,0,6,.55)'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(rnd(20, w - 20), rnd(20, h - 20), rnd(4, 14), 0, 7); g.fill(); }
+}, [1, 1]);
+const officeWallTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#c9c6bd'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '60,55,45'},.06)`; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); } g.fillStyle = '#5a5650'; g.fillRect(0, h - 14, w, 14); });
+function makeDesk(p, f) {
+  const g = new THREE.Group();
+  const top = new THREE.MeshStandardMaterial({ color: f === 2 ? 0x9a948a : 0xd9d4c8, roughness: .55 }), leg = darkMetal;
+  const pane = new THREE.MeshStandardMaterial({ color: 0x5d6b78, roughness: .9 });
+  const scr = [0x0a1a24, 0x05080a, 0x15324a];
+  for (const s of [-1, 1]) {
+    box(2.6, .05, .8, top, 0, .75, s * .45, g);
+    for (const x of [-1.2, 1.2]) box(.05, .75, .7, leg, x, .375, s * .45, g);
+    if (f === 2 && Math.random() < .5) continue;
+    box(.55, .34, .03, darkMetal, rnd(-.6, .6), 1.0, s * .62, g);
+    const m = g.children[g.children.length - 1]; const sc = new THREE.Mesh(new THREE.PlaneGeometry(.5, .3), new THREE.MeshBasicMaterial({ color: scr[Math.floor(Math.random() * 3)] })); sc.position.copy(m.position); sc.position.z -= s * .02; sc.rotation.y = s > 0 ? Math.PI : 0; g.add(sc);
+    const ch = new THREE.Group(); box(.5, .07, .5, darkMetal, 0, .48, 0, ch); box(.5, .55, .06, darkMetal, 0, .8, s * .25, ch); box(.06, .45, .06, darkMetal, 0, .22, 0, ch);
+    ch.position.set(rnd(-.7, .7), 0, s * 1.15); ch.rotation.y = rnd(-.6, .6); if (Math.random() < .25) { ch.rotation.z = 1.4; ch.position.y = .3; } g.add(ch);
+  }
+  box(2.6, .45, .04, pane, 0, 1.0, 0, g);
+  g.position.set(p.x, 0, p.z); g.rotation.y = Math.random() < .5 ? 0 : Math.PI / 2; return g;
+}
+function makeMeetingTable(p) {
+  const g = new THREE.Group(); const wood = new THREE.MeshStandardMaterial({ color: 0x4a2f1f, roughness: .4 }); const lthr = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: .5 });
+  box(2.4, .08, 1.2, wood, 0, .76, 0, g); box(.3, .72, .8, darkMetal, -.7, .36, 0, g); box(.3, .72, .8, darkMetal, .7, .36, 0, g);
+  for (let i = 0; i < 6; i++) { const x = -.8 + (i % 3) * .8, s = i < 3 ? 1 : -1; if (Math.random() < .2) continue; const ch = new THREE.Group(); box(.5, .1, .5, lthr, 0, .5, 0, ch); box(.5, .65, .08, lthr, 0, .85, s * .25, ch); box(.06, .45, .06, darkMetal, 0, .23, 0, ch); ch.position.set(x, 0, s * .95); ch.rotation.y = rnd(-.4, .4); g.add(ch); }
+  g.position.set(p.x, 0, p.z); return g;
+}
+function buildOffice() {
+  CF = 0; const NF = 3, TOP = NF * FL;
+  const skyT = texL('o_skyline.webp'); skyT.wrapS = THREE.RepeatWrapping;
+  const blockM = new THREE.MeshStandardMaterial({ map: texL('o_block.webp', [1, 1.5]), roughness: .95 });
+  const metalM = new THREE.MeshStandardMaterial({ map: texL('o_metal.webp', [1, 1]), roughness: .7, metalness: .3, side: THREE.DoubleSide });
+  const concM = new THREE.MeshStandardMaterial({ map: texL('o_concrete.webp', [1, 1]), color: 0x8c8a84, roughness: .9 });
+  const wallM = new THREE.MeshStandardMaterial({ map: officeWallTex, roughness: .85 });
+  const concrete = new THREE.MeshStandardMaterial({ color: 0x8d9190, roughness: .9 });
+  const ceilMat = new THREE.MeshStandardMaterial({ map: ceilTiles.map, emissive: 0xffffff, emissiveMap: ceilTiles.glow, emissiveIntensity: 1.1, roughness: 1, side: THREE.DoubleSide });
+  const glassM = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.4, depthWrite: false, side: THREE.DoubleSide });
+  const alu = new THREE.MeshStandardMaterial({ color: 0xb9bec2, metalness: .85, roughness: .3 });
+  const floorMats = { '.': [carpetTex('#3a4350', '#48525f'), carpetTex('#4a3f3a', '#594d47')], A: texL('marble.webp', [1, 1]) };
+  const isVoid = (c, r) => c >= 6 && c <= 12 && r >= 6 && r <= 11;
+  const open = (c, r, f) => { const ch = mapAt(c, r, f); return ch !== '#' && ch !== ' ' && ch !== '/'; };
+  // ---- floors ----
+  const fg = new THREE.PlaneGeometry(CELL, CELL); fg.rotateX(-Math.PI / 2);
+  const groups = {};
+  for (let f = 0; f < NF; f++) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (!open(c, r, f)) continue; const ch = mapAt(c, r, f);
+    let k = f === 2 ? 'C' : ch === 'A' || (f === 0 && isVoid(c, r)) ? 'A' : 'K' + (c + r * 3) % 2 * 0;
+    if (f < 2 && k !== 'A') { const room = (r <= 2 && (c >= 14 || c <= 4)) || (r >= 15 && (c <= 4 || c >= 14)); k = room ? 'R' : 'P'; }
+    (groups[k + f] ||= { k, f, cells: [] }).cells.push([c, r]);
+  }
+  for (const key in groups) { const { k, f, cells } = groups[key];
+    const map = k === 'C' ? null : k === 'A' ? floorMats.A : floorMats['.'][k === 'R' ? 1 : 0];
+    const mat = k === 'C' ? concM : new THREE.MeshStandardMaterial({ map, roughness: k === 'A' ? .25 : .95, metalness: k === 'A' ? .1 : 0 });
+    const m = new THREE.InstancedMesh(fg, mat, cells.length); cells.forEach(([c, r], i) => m.setMatrixAt(i, new THREE.Matrix4().makeTranslation(c * CELL + CELL / 2, f * FL + .005, r * CELL + CELL / 2))); level.add(m); }
+  // ---- ceilings (skip where the floor above is open: atrium void and stair holes) ----
+  const cg = new THREE.PlaneGeometry(CELL, CELL); cg.rotateX(Math.PI / 2);
+  const ceil = [[], []];
+  for (let f = 0; f < NF; f++) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (mapAt(c, r, f) === '#') continue;
+    const above = f + 1 < NF ? mapAt(c, r, f + 1) : null; if (above === ' ' || above === '/') continue;
+    if (f + 1 === NF && isVoid(c, r)) continue;
+    if (mapAt(c, r, f) === ' ') continue;
+    ceil[f === 2 ? 1 : 0].push([c, r, (f + 1) * FL - .3]);
+  }
+  ceil.forEach((list, j) => { if (!list.length) return; const m = new THREE.InstancedMesh(cg, j ? concrete : ceilMat, list.length); list.forEach(([c, r, y], i) => m.setMatrixAt(i, new THREE.Matrix4().makeTranslation(c * CELL + CELL / 2, y, r * CELL + CELL / 2))); level.add(m); });
+  // slab undersides over the stair holes' edges and the atrium are covered by the fascia below
+  // ---- walls: '#' cells per storey; top storey interior walls are bare cinder block ----
+  const bg = new THREE.BoxGeometry(1, 1, 1); const wb = [[], []];
+  for (let f = 0; f < NF; f++) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (mapAt(c, r, f) !== '#') continue; const edge = r === 0 || c === 0 || r === ROWS - 1 || c === COLS - 1;
+    wb[f === 2 && !edge ? 1 : 0].push([c * CELL + CELL / 2, f * FL + FL / 2, r * CELL + CELL / 2, CELL, FL + .02, CELL]);
+  }
+  wb.forEach((list, j) => { const m = new THREE.InstancedMesh(bg, j ? blockM : wallM, list.length); list.forEach(([x, y, z, sx, sy, sz], i) => m.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz)))); level.add(m); });
+  // ---- curtain wall: every outer wall is glass with Dubai at night behind it ----
+  const W = COLS * CELL, D = ROWS * CELL, perim = 2 * (W + D);
+  const winMat = new THREE.MeshBasicMaterial({ map: skyT, fog: false });
+  const sides = [[0, 1, 1, 0], [1, 0, 0, -1], [0, -1, -1, 0], [-1, 0, 0, 1]];  // [nx,nz,tx,tz]: north wall faces +z, etc.
+  const wallSpan = (k) => k % 2 ? D - 2 * CELL : W - 2 * CELL;
+  let uAcc = 0;
+  for (let k = 0; k < 4; k++) { const [nx, nz, tx, tz] = sides[k]; const L = wallSpan(k);
+    const cx = W / 2 - nx * (W / 2 - CELL - .02), cz = D / 2 - nz * (D / 2 - CELL - .02);
+    for (let f = 0; f < NF; f++) {
+      const y0 = f * FL + .55, y1 = (f + 1) * FL - .45; const v0 = .16 + f * .035, v1 = v0 + .55;
+      const g = new THREE.PlaneGeometry(L, y1 - y0); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uAcc + uv.getX(i) * L) / perim * 2.2, v0 + uv.getY(i) * (v1 - v0));
+      const m = new THREE.Mesh(g, winMat); m.position.set(cx, (y0 + y1) / 2, cz); m.rotation.y = Math.atan2(nx, nz); level.add(m);
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(L, .55, .12), wallM); sill.position.set(cx + nx * .05, f * FL + .27, cz + nz * .05); sill.rotation.y = m.rotation.y; level.add(sill);
+      for (let t = 0; t <= L; t += 1.5) { const mu = new THREE.Mesh(new THREE.BoxGeometry(.08, y1 - y0, .1), alu); mu.position.set(cx + tx * (t - L / 2) + nx * .04, (y0 + y1) / 2, cz + tz * (t - L / 2) + nz * .04); level.add(mu); }
+      const tr = new THREE.Mesh(new THREE.BoxGeometry(L, .08, .1), alu); tr.position.set(cx + nx * .04, y1, cz + nz * .04); tr.rotation.y = m.rotation.y; level.add(tr);
+      if (Math.random() < .7) { const cr = new THREE.Mesh(new THREE.PlaneGeometry(rnd(.6, 1.4), rnd(.6, 1.4)), smearMat); cr.position.set(cx + tx * rnd(-L / 2 + 1, L / 2 - 1) + nx * .03, f * FL + rnd(1.2, 2.4), cz + tz * rnd(-L / 2 + 1, L / 2 - 1) + nz * .03); cr.rotation.y = m.rotation.y; level.add(cr); }
+    }
+    uAcc += L;
+  }
+  // ---- glass partitions (meeting rooms) ----
+  const isPart = (c, r, f) => { const ch = mapAt(c, r, f); return ch === 'G' || ch === 'D' || ch === '#'; };
+  for (let f = 0; f < NF; f++) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (mapAt(c, r, f) !== 'G') continue; const cx = c * CELL + CELL / 2, cz = r * CELL + CELL / 2, y = f * FL;
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (!isPart(c + dc, r + dr, f)) continue;
+      const ax = dc !== 0; const len = CELL / 2 + .05, px = cx + dc * len / 2, pz = cz + dr * len / 2;
+      box(ax ? len : .03, FL - .3, ax ? .03 : len, f === 2 ? metalM : glassM, px, y + (FL - .3) / 2, pz, level);
+      for (const yy of [.04, FL - .32]) box(ax ? len : .07, .08, ax ? .07 : len, alu, px, y + yy, pz, level);
+      if (f < 2) box(ax ? len : .035, .12, ax ? .035 : len, new THREE.MeshBasicMaterial({ color: 0xdfe9f0 }), px, y + 1.3, pz, level); // frosted band
+    }
+    if (f < 2 && Math.random() < .25) { const cr = new THREE.Mesh(new THREE.PlaneGeometry(.7, 1.1), handMat); cr.position.set(cx, y + rnd(1.0, 1.8), cz + .03); level.add(cr); }
+  }
+  // ---- doors in the partitions: dark wood leaves that burst open ----
+  const leafM = new THREE.MeshStandardMaterial({ map: canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#3b2618'; g.fillRect(0, 0, w, h); g.fillStyle = '#4b3221'; for (let i = 0; i < 18; i++) g.fillRect(0, rnd(0, h), w, rnd(1, 3)); g.fillStyle = '#c8c8c8'; g.fillRect(100, 128, 16, 6); g.fillStyle = 'rgba(90,0,8,.8)'; for (let i = 0; i < 4; i++) g.fillRect(rnd(10, 110), rnd(110, 220), rnd(4, 9), rnd(20, 70)); }), roughness: .5 });
+  for (let f = 0; f < NF; f++) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (mapAt(c, r, f) !== 'D') continue; const cx = c * CELL + CELL / 2, cz = r * CELL + CELL / 2, y = f * FL;
+    const n = new THREE.Vector3(0, 0, r < ROWS / 2 ? 1 : -1);                 // towards the open plan
+    for (const s of [-1, 1]) box(.75, FL - .3, .03, f === 2 ? metalM : glassM, cx + s * 1.125, y + (FL - .3) / 2, cz, level);
+    box(1.5, FL - .3 - 2.15, .05, f === 2 ? metalM : glassM, cx, y + 2.15 + (FL - .3 - 2.15) / 2, cz, level); box(1.6, .1, .1, alu, cx, y + 2.15, cz, level);
+    const leaf = new THREE.Group(); leaf.add(new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.1, .06), leafM));
+    const home = new THREE.Vector3(cx, y + 1.05, cz); leaf.position.copy(home); leaf.rotation.y = Math.atan2(n.x, n.z); level.add(leaf);
+    const d = { c, r, f, n, leaf, home, rotY: leaf.rotation.y, open: false, v: new THREE.Vector3(), w: new THREE.Vector3(), flying: false };
+    doors.push(d); doorState.set(f + ',' + c + ',' + r, d);
+  }
+  // ---- atrium: slab fascias, glass balustrades on both upper storeys ----
+  const rail = alu;
+  for (let f = 1; f < NF; f++) for (let r = 6; r <= 11; r++) for (let c = 6; c <= 12; c++) {
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nc = c + dc, nr = r + dr; if (isVoid(nc, nr)) continue;
+      const ex = c * CELL + CELL / 2 + dc * CELL / 2, ez = r * CELL + CELL / 2 + dr * CELL / 2; const alongX = dr !== 0;
+      const y = f * FL;
+      box(alongX ? CELL : .3, .5, alongX ? .3 : CELL, concrete, ex, y - .22, ez, level);
+      box(alongX ? CELL : .03, 1.0, alongX ? .03 : CELL, glassM, ex, y + .55, ez, level);
+      box(alongX ? CELL : .06, .06, alongX ? .06 : CELL, rail, ex, y + 1.08, ez, level);
+      for (const s of [-1, 0, 1]) box(.05, 1.05, .05, rail, ex + (alongX ? s * 1.5 : 0), y + .53, ez + (alongX ? 0 : s * 1.5), level);
+      if (f === 1) balcony.push({ p: new THREE.Vector3(ex - dc * 0.45, y, ez - dr * 0.45), n: new THREE.Vector3(-dc, 0, -dr), c: nc, r: nr, hy: y + .55, hw: 1.5, hh: 1.0 });
+    }
+  }
+  for (const [c, r] of [[6, 6], [13, 6], [6, 12], [13, 12], [9.5, 6], [9.5, 12]]) { const col = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, TOP, 14), concrete); col.position.set(c * CELL, TOP / 2, r * CELL); level.add(col); }
+  // glass roof over the atrium
+  const roof = new THREE.Mesh(new THREE.PlaneGeometry(7 * CELL, 6 * CELL), new THREE.MeshStandardMaterial({ color: 0x223040, emissive: 0x0c1824, roughness: .2, metalness: .6, side: THREE.DoubleSide }));
+  roof.rotation.x = Math.PI / 2; roof.position.set(9.5 * CELL, TOP - .05, 9 * CELL); level.add(roof);
+  for (let k = 0; k <= 7; k++) box(.12, .14, 6 * CELL, alu, (6 + k) * CELL, TOP - .12, 9 * CELL, level);
+  // ---- stairs (inside their own stairwells) ----
+  buildStairs();
+  const stepM = new THREE.MeshStandardMaterial({ color: 0x8e8d88, roughness: .8 });
+  for (const s of STAIRS) { const n = 15, L = s.zt - s.zb, x = s.c * CELL + CELL / 2, y0 = s.f0 * FL;
+    for (let i = 0; i < n; i++) { const h = FL * (i + 1) / n; const z = s.zb + L * (i + .5) / n; box(2.8, h, Math.abs(L) / n + .01, stepM, x, y0 + h / 2, z, level); }
+    for (const sd of [-1, 1]) { const g = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, Math.hypot(L, FL)), rail); g.position.set(x + sd * 1.35, y0 + FL / 2 + 1.0, (s.zb + s.zt) / 2); g.rotation.x = -Math.atan2(FL, L); level.add(g); }
+    const sg = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#0a3d1c'; g.fillRect(0, 0, w, h); g.fillStyle = '#7dffa8'; g.font = '900 54px Cairo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText('سلم ⬆ ' + (s.f0 + 2), w / 2, h / 2); });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .55), new THREE.MeshBasicMaterial({ map: sg })); m.position.set(x, y0 + 2.7, s.zb + Math.sign(s.zb - s.zt) * .2); m.rotation.y = s.zb > s.zt ? 0 : Math.PI; level.add(m);
+  }
+  // ---- props ----
+  for (let f = 0; f < NF; f++) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const ch = mapAt(c, r, f), p = centerOf(c, r); p.y = f * FL; let o = null;
+    if (ch === 'd') o = makeDesk(p, f); if (ch === 't') o = makeMeetingTable(p); if (ch === 'K') o = makeReception(p);
+    if (ch === 'L') o = makePlant(p); if (ch === 'Q') o = makeChairs(p, Math.random() < .5 ? 0 : Math.PI);
+    if (o) { o.position.y += f * FL; level.add(o); }
+    if (ch === 'M') medkits.push(makeMedkit(p));
+    if (ch === 'Z') spawns.push(p);
+    if (ch === '@' && !f) player.pos.set(p.x, 0, p.z);
+  }
+  // the top storey is a gutted refit: corrugated sheets, block stacks, cement bags, a work lamp
+  const free = f => { for (let k = 0; k < 60; k++) { const c = 1 + Math.floor(Math.random() * (COLS - 2)), r = 1 + Math.floor(Math.random() * (ROWS - 2)); if (mapAt(c, r, f) === '.' && !isVoid(c, r)) { const p = centerOf(c, r); p.y = f * FL; return p; } } return null; };
+  const bagM = new THREE.MeshStandardMaterial({ color: 0xb8ab90, roughness: 1 });
+  for (let k = 0; k < 9; k++) { const p = free(2); if (!p) continue; const o = new THREE.Group();
+    const kind = k % 3; if (kind === 0) { for (let i = 0; i < 3; i++) { const sh = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.4), metalM); sh.position.set(i * .15 - .15, 1.15, i * .08); sh.rotation.x = -.25; o.add(sh); } }
+    else if (kind === 1) { for (let i = 0; i < 8; i++) box(.4, .2, .2, blockM, (i % 2) * .42 - .21, .1 + Math.floor(i / 2) * .2, 0, o); }
+    else { for (let i = 0; i < 4; i++) { const b = box(.6, .14, .4, bagM, rnd(-.1, .1), .07 + i * .14, rnd(-.1, .1), o); b.rotation.y = rnd(-.3, .3); } }
+    o.position.set(p.x + rnd(-.9, .9), p.y, p.z + rnd(-.9, .9)); o.rotation.y = rnd(0, 6); level.add(o); }
+  // ---- blood, scattered paper ----
+  for (let k = 0; k < 30; k++) { const p = free(k % 3); if (!p) continue; p.x += rnd(-1, 1); p.z += rnd(-1, 1); bloodDecal(p, rnd(1, 2.2), k % 4 === 0); }
+  const paper = new THREE.MeshStandardMaterial({ color: 0xece9e0, roughness: 1, side: THREE.DoubleSide });
+  for (let k = 0; k < 90; k++) { const p = free(k % 3); if (!p) continue; const m = new THREE.Mesh(new THREE.PlaneGeometry(.21, .3), paper); m.rotation.set(-Math.PI / 2, 0, rnd(0, 6)); m.position.set(p.x + rnd(-1.3, 1.3), p.y + .015, p.z + rnd(-1.3, 1.3)); level.add(m); }
+  // ---- light: panel lights on the office floors, amber work lamps up top, red beacons ----
+  for (let f = 0; f < 2; f++) for (const [c, r] of [[3, 3], [9, 3], [15, 5], [3, 13], [9, 14], [15, 13], [4, 6], [15, 9]]) fluoro(centerOf(c, r), (f + 1) * FL - .35, 0xeaf4ff, 15);
+  for (const [c, r] of [[4, 4], [14, 4], [4, 13], [14, 13]]) fluoro(centerOf(c, r), TOP - .4, 0xffb469, 12);
+  { const l = new THREE.PointLight(0xcfe3ff, 34, 30, 1.2); l.position.set(9.5 * CELL, TOP - 1.5, 9 * CELL); level.add(l); levelFx.push({ l, base: 34, kind: 'steady' }); }
+  const moon = new THREE.DirectionalLight(0x9fb8ff, .8); moon.position.set(W / 2 - 10, 40, D / 2 + 8); moon.target.position.set(W / 2, 0, D / 2); level.add(moon, moon.target);
+  for (const [c, r, f] of [[9, 9, 0], [4, 9, 1], [14, 7, 2]]) { const p = centerOf(c, r); const l = new THREE.PointLight(0xff1a1a, 0, 13, 1.3); l.position.set(p.x, f * FL + 3.4, p.z); level.add(l); const bulb = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff2020 })); bulb.position.copy(l.position).setY(f * FL + 3.9); level.add(bulb); levelFx.push({ l, base: 14, kind: 'pulse', ph: rnd(0, 6) }); }
+  // hanging company sign over the lobby
+  const hs = canvasTex(1024, 192, (g, w, h) => { g.fillStyle = '#0b0b10'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffb347'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.font = '900 100px Cairo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.shadowColor = '#ffb347'; g.shadowBlur = 24; g.fillStyle = '#ffe2b0'; g.fillText('برج دبي للأعمال', w / 2, h / 2 + 6); });
+  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.3), new THREE.MeshBasicMaterial({ map: hs })); m.position.set(9.5 * CELL, FL + 3.2, 9 * CELL + s * .02); m.rotation.y = s > 0 ? 0 : Math.PI; level.add(m); }
+}
 // ---- stairs: height along the flight, and which floor an entity is on ----
 let STAIRS = [];
 function buildStairs() {
-  STAIRS = []; if (!MAP2) return; const seen = new Set();
-  for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
-    if (at(c, r) !== '/' || seen.has(c + ',' + r)) continue; let r1 = r; while (at(c, r1 + 1) === '/') r1++; for (let k = r; k <= r1; k++) seen.add(c + ',' + k);
-    const north = at2(c, r - 1) !== ' ' && at2(c, r - 1) !== '#';
-    STAIRS.push({ c, r0: r, r1, zt: north ? r * CELL : (r1 + 1) * CELL, zb: north ? (r1 + 1) * CELL : r * CELL });
-  }
+  STAIRS = []; if (NFL() < 2) return;
+  for (let f = 0; f + 1 < NFL(); f++) { const seen = new Set();
+    for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
+      const st = (cc, rr) => mapAt(cc, rr, f) === '/' && mapAt(cc, rr, f + 1) === '/';
+      if (!st(c, r) || seen.has(c + ',' + r)) continue; let r1 = r; while (st(c, r1 + 1)) r1++; for (let k = r; k <= r1; k++) seen.add(c + ',' + k);
+      const up = mapAt(c, r - 1, f + 1); const north = up !== ' ' && up !== '#' && up !== '/';
+      STAIRS.push({ c, r0: r, r1, f0: f, zt: north ? r * CELL : (r1 + 1) * CELL, zb: north ? (r1 + 1) * CELL : r * CELL });
+    } }
 }
-function stairOf(x, z) { if (!MAP2) return null; const [c, r] = cellOf(x, z); if (!isStair(c, r)) return null; return STAIRS.find(s => s.c === c && r >= s.r0 && r <= s.r1) || null; }
+function stairOf(x, z, f = 0) { if (NFL() < 2) return null; const [c, r] = cellOf(x, z); return STAIRS.find(s => s.c === c && r >= s.r0 && r <= s.r1 && (s.f0 === f || s.f0 + 1 === f)) || null; }
 const stairH = (s, z) => FL * THREE.MathUtils.clamp((z - s.zb) / (s.zt - s.zb), 0, 1);
-function settle(e) { const s = stairOf(e.pos.x, e.pos.z); if (s) { e.pos.y = stairH(s, e.pos.z); e.f = e.pos.y > FL * 0.5 ? 1 : 0; } else e.pos.y = (e.f || 0) * FL; }
-function groundY(e) { const s = stairOf(e.pos.x, e.pos.z); return s ? stairH(s, e.pos.z) : (e.f || 0) * FL; }
+function settle(e) { const s = stairOf(e.pos.x, e.pos.z, e.f || 0); if (s) { e.pos.y = s.f0 * FL + stairH(s, e.pos.z); e.f = e.pos.y > (s.f0 + 0.5) * FL ? s.f0 + 1 : s.f0; } else e.pos.y = (e.f || 0) * FL; }
+function groundY(e) { const s = stairOf(e.pos.x, e.pos.z, e.f || 0); return s ? s.f0 * FL + stairH(s, e.pos.z) : (e.f || 0) * FL; }
 // ---- doors: burst open when the player walks past, zombies pour out of the room ----
 let doorSaid = false;
 function burstDoor(d) {
@@ -680,14 +928,15 @@ const hospFloor = {
 const AMBIENCE = {
   mall: { fog: 0x140f22, dens: 0.03, bg: 0x07060c, sky: 0x8a7aaa, gnd: 0x241830, hi: 1.5 },
   hospital: { fog: 0x18221f, dens: 0.018, bg: 0x0a1010, sky: 0xc8e2dc, gnd: 0x3a4644, hi: 2.4 },
+  office: { fog: 0x10141c, dens: 0.016, bg: 0x05070c, sky: 0xbfcde6, gnd: 0x33302c, hi: 2.2 },
 };
-function markLevelButtons() { document.querySelectorAll('.lvl').forEach(b => b.classList.toggle('on', b.dataset.l === LEVEL)); const sub = document.querySelector('#menu .sub'); if (sub) sub.textContent = LEVEL === 'hospital' ? 'المستشفى اتحوّل لكابوس. الممرضات والمرضى بقوا زومبي… لف في الأجنحة واطلع حي.' : 'المول اتملى زومبي. لف في المحلات وخلّص عليهم قبل ما يعضّوك.'; }
+function markLevelButtons() { document.querySelectorAll('.lvl').forEach(b => b.classList.toggle('on', b.dataset.l === LEVEL)); const sub = document.querySelector('#menu .sub'); if (sub) sub.textContent = LEVEL === 'office' ? 'برج المكاتب اتقفل على الموظفين… 3 أدوار مليانة مدراء ورجال أعمال زومبي. اطلع لفوق واطلع حي.' : LEVEL === 'hospital' ? 'المستشفى اتحوّل لكابوس. الممرضات والمرضى بقوا زومبي… لف في الأجنحة واطلع حي.' : 'المول اتملى زومبي. لف في المحلات وخلّص عليهم قبل ما يعضّوك.'; }
 window.__pickLevel = id => { if (started || id === LEVEL) return; clearMenuScene(); setLevel(id); if (loadReady) setupMenuScene(); };
 function setLevel(id) {
   if (!LEVELS[id]) return; LEVEL = id; try { localStorage.setItem('zd_level', id); } catch {}
   for (const o of [...level.children]) level.remove(o);
   spawns.length = 0; medkits.length = 0; neonLights.length = 0; balcony.length = 0; levelFx.length = 0;
-  MAP = LEVELS[id].map; MAP2 = LEVELS[id].map2; ROWS = MAP.length; COLS = MAP[0].length; flowFrom = ''; CF = 0; doors.length = 0; doorState.clear(); STAIRS = []; player.f = 0;
+  MAP = LEVELS[id].map; MAP2 = LEVELS[id].map2; MAPS = [MAP, MAP2, LEVELS[id].map3].filter(Boolean); ROWS = MAP.length; COLS = MAP[0].length; flowFrom = ''; CF = 0; doors.length = 0; doorState.clear(); STAIRS = []; player.f = 0;
   const a = AMBIENCE[id]; scene.fog.color.setHex(a.fog); scene.fog.density = a.dens; scene.background.setHex(a.bg); hemi.color.setHex(a.sky); hemi.groundColor.setHex(a.gnd); hemi.intensity = a.hi;
   buildLevel(); player.safe.copy(player.pos); markLevelButtons();
 }
@@ -706,7 +955,7 @@ const files = [...Object.values(ZTYPES).map(z => z.file), ...WEAPONS.map(w => w.
 const prog = {}; let total = 0;
 let loadReady = false;
 function setProg() { if (loadReady) return; const got = Object.values(prog).reduce((a, b) => a + b, 0); const pct = Math.min(99, got / 20e6 * 100); document.querySelector('#bar i').style.width = pct + '%'; document.getElementById('load').textContent = `جاري التحميل… ${Math.round(pct)}%`; }
-const BLOBS = { 'w2_smg.glb': '9c5b899c9afae3e836cf293c0a30bf68', 'w3_shotgun.glb': '75dea2586158d6100c62817784d2335f', 'w4_rifle.glb': '34d1fa2b6dc832697adefee62b2c923e', 'w5_minigun.glb': '9e1edd86fecf21c4ed29493dc8d36498',
+const BLOBS = { 'businessman.glb': '5efeb33cd297a96e7300e94bf99195e8', 'manager.glb': '118d08a32eb83bc6e72605ca75ebeef8', 'officegirl.glb': '489ea290e48e732e3d7df47e3f9c558b', 'w2_smg.glb': '9c5b899c9afae3e836cf293c0a30bf68', 'w3_shotgun.glb': '75dea2586158d6100c62817784d2335f', 'w4_rifle.glb': '34d1fa2b6dc832697adefee62b2c923e', 'w5_minigun.glb': '9e1edd86fecf21c4ed29493dc8d36498',
   'screamer.glb': 'b4f75878e6b29bcdabc27ef583ada8a1', 'burner.glb': '4b138391385504f0010ad5be680116df', 'bloater.glb': '700fdbe969c8a04e6a68377c9ab27d2e', 'brute.glb': 'f6d1762cb6dba8acfe135585b5e45724',
   'delivery.glb': 'a66c5012873c71d2bdc30e7dd45b092e', 'barber.glb': '2479e23ff5faac7da7b94c37cd39a863', 'cleaner.glb': 'ccf06a14945f0a6714f1eaa6bbac64f4', 'emirati_w.glb': 'e387c8fc57fa611c9be43cddc221d2cf',
   'armless.glb': 'de0faf620e1cdb5e3438607a1a4cd968', 'gardener.glb': '287ecc58ac9fb44296ac6f2c7c3765cd',
@@ -827,12 +1076,12 @@ class Zombie {
   constructor(type, pos) {
     const a = assets.z[type]; this.type = type; this.t = ZTYPES[type];
     this.obj = SkeletonUtils.clone(a.scene); this.obj.scale.setScalar(a.scale * rnd(0.95, 1.06));
-    this.obj.position.copy(pos); scene.add(this.obj); this.f = MAP2 && pos.y > FL * 0.5 ? 1 : 0;
+    this.obj.position.copy(pos); scene.add(this.obj); this.f = NFL() > 1 ? floorOfY(pos.y) : 0;
     this.mixer = new THREE.AnimationMixer(this.obj);
     this.actions = {};
     for (const k in CLIP) { const c = a.clips[CLIP[k]]; if (c) this.actions[k] = this.mixer.clipAction(c); }
     for (const k of ['jump', 'bite', 'throw', 'hit', 'die1', 'die2']) if (this.actions[k]) { this.actions[k].setLoop(THREE.LoopOnce); this.actions[k].clampWhenFinished = true; }
-    this.hp = this.t.hp * (LEVEL === 'hospital' ? 1.2 : 1); this.state = 'idle'; this.timer = rnd(0, 1); this.cur = null; this.speed = 0;
+    this.hp = this.t.hp * (LEVEL === 'office' ? 1.3 : LEVEL === 'hospital' ? 1.2 : 1); this.state = 'idle'; this.timer = rnd(0, 1); this.cur = null; this.speed = 0;
     this.flank = rnd(-1, 1); this.spd = rnd(0.82, 1.18); this.wob = rnd(0, 6); this.decide = rnd(1, 3); this.screamCd = 0; this.atkCd = 0; this.groan = rnd(2, 8); this.dead = false; this.deadT = 0; this.lunge = null;
     this.cuts = {}; this.limbDmg = { armL: 0, armR: 0 }; this.stumps = []; this.headHit = false;
     this.bones = {}; for (const n of ['Head', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'Neck']) this.bones[n] = this.obj.getObjectByName(n);
@@ -977,18 +1226,18 @@ class Zombie {
 // ---------- navigation ----------
 let flow = null, flowFrom = '';
 function buildFlow() {
-  const [pc, pr] = cellOf(player.pos.x, player.pos.z); const pf = MAP2 ? (player.f || 0) : 0; const key = pc + ',' + pr + ',' + pf; if (key === flowFrom) return; flowFrom = key;
-  const N = ROWS * COLS, NF = MAP2 ? 2 : 1;
+  const [pc, pr] = cellOf(player.pos.x, player.pos.z); const pf = NFL() > 1 ? (player.f || 0) : 0; const key = pc + ',' + pr + ',' + pf; if (key === flowFrom) return; flowFrom = key;
+  const N = ROWS * COLS, NF = NFL();
   flow = new Int32Array(N * NF).fill(1e9); const q = [pf * N + pr * COLS + pc]; flow[q[0]] = 0;
-  for (let qi = 0; qi < q.length; qi++) { const i = q[qi], f = i >= N ? 1 : 0, rc = i - f * N, r = Math.floor(rc / COLS), c = rc - r * COLS, d = flow[i];
+  for (let qi = 0; qi < q.length; qi++) { const i = q[qi], f = Math.floor(i / N), rc = i - f * N, r = Math.floor(rc / COLS), c = rc - r * COLS, d = flow[i];
     for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nc = c + dc, nr = r + dr; if (nc < 0 || nr < 0 || nc >= COLS || nr >= ROWS || solidF(nc, nr, f)) continue; const j = f * N + nr * COLS + nc; if (flow[j] > d + 1) { flow[j] = d + 1; q.push(j); } }
-    if (NF === 2 && isStair(c, r)) { const j = (1 - f) * N + rc; if (flow[j] > d + 1) { flow[j] = d + 1; q.push(j); } } }
+    if (NF > 1 && mapAt(c, r, f) === '/') for (const g of [f - 1, f + 1]) { if (g < 0 || g >= NF || mapAt(c, r, g) !== '/') continue; const j = g * N + rc; if (flow[j] > d + 1) { flow[j] = d + 1; q.push(j); } } }
 }
 function flowDir(p, f = 0) {
-  if (!MAP2) f = 0; const N = ROWS * COLS;
+  if (NFL() < 2) f = 0; const N = ROWS * COLS;
   const [c, r] = cellOf(p.x, p.z); let best = null, bd = flow?.[f * N + r * COLS + c] ?? 1e9;
   for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nc = c + dc, nr = r + dr; if (solidF(nc, nr, f)) continue; const d = flow?.[f * N + nr * COLS + nc] ?? 1e9; if (d < bd) { bd = d; best = [nc, nr]; } }
-  if (MAP2 && isStair(c, r)) { const d = flow?.[(1 - f) * N + r * COLS + c] ?? 1e9; if (d < bd) { const s = stairOf(p.x, p.z); const up = Math.sign(s.zt - s.zb); const dir = new THREE.Vector3((s.c * CELL + CELL / 2 - p.x) * 0.6, 0, f === 0 ? up : -up); return dir; } }
+  if (NFL() > 1 && mapAt(c, r, f) === '/') for (const g of [f - 1, f + 1]) { if (g < 0 || g >= NFL() || mapAt(c, r, g) !== '/') continue; const d = flow?.[g * N + r * COLS + c] ?? 1e9; if (d < bd) { const s = STAIRS.find(s => s.c === c && r >= s.r0 && r <= s.r1 && s.f0 === Math.min(f, g)); if (!s) continue; const up = Math.sign(s.zt - s.zb); return new THREE.Vector3((s.c * CELL + CELL / 2 - p.x) * 0.6, 0, g > f ? up : -up); } }
   if (!best) return player.pos.clone().sub(p).setY(0);
   return centerOf(best[0], best[1]).sub(p).setY(0);
 }
@@ -1001,9 +1250,9 @@ function walkable(a, b) {
 }
 function los(a, b) {
   const dx = b.x - a.x, dz = b.z - a.z, n = Math.ceil(Math.hypot(dx, dz) / 0.5);
-  const fa = MAP2 && a.y > FL * 0.5 + (a === camera.position ? 1.6 : 0) ? 1 : 0, fb = MAP2 && b.y > FL * 0.5 + 1.0 ? 1 : 0;
-  if (fa !== fb) { const lo = fa < fb ? a : b; const [lc, lr] = cellOf(lo.x, lo.z); if (!(at2(lc, lr) === ' ' || isStair(lc, lr))) return false; }
-  const f = fa === fb ? fa : 1;
+  const fa = NFL() > 1 ? floorOfY(a.y) : 0, fb = NFL() > 1 ? floorOfY(b.y) : 0;
+  if (fa !== fb) { const lo = fa < fb ? a : b, lf = Math.min(fa, fb), hf = Math.max(fa, fb); const [lc, lr] = cellOf(lo.x, lo.z); for (let g = lf + 1; g <= hf; g++) { const ch = mapAt(lc, lr, g); if (ch !== ' ' && ch !== '/') return false; } }
+  const f = Math.max(fa, fb);
   for (let i = 1; i < n; i++) { const x = a.x + dx * i / n, z = a.z + dz * i / n; const [c, r] = cellOf(x, z); if (wallF(c, r, f)) return false; }
   return true;
 }
@@ -1055,7 +1304,10 @@ const bedpanGeo = (() => { const g = new THREE.Group(); const steel = new THREE.
   const pan = new THREE.Mesh(new THREE.CylinderGeometry(.22, .18, .07, 24, 1, true), steel); g.add(pan); const bot = new THREE.Mesh(new THREE.CircleGeometry(.18, 24), steel); bot.rotation.x = -Math.PI / 2; bot.position.y = -.035; g.add(bot);
   const hd = new THREE.Mesh(new THREE.BoxGeometry(.05, .03, .2), steel); hd.position.set(0, 0, .28); g.add(hd); g.scale.setScalar(1.3); return g; })();
 const teddyGeo = (() => { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 1 }), d = new THREE.MeshStandardMaterial({ color: 0xc9a07a, roughness: 1 }), k = new THREE.MeshBasicMaterial({ color: 0x111111 }); const sp = (r, x, y, z, mat = m) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), mat); o.position.set(x, y, z); g.add(o); return o; }; sp(.11, 0, 0, 0).scale.set(1, 1.15, .85); sp(.08, 0, .16, 0); sp(.03, -.06, .23, 0); sp(.03, .06, .23, 0); sp(.035, 0, .14, .065, d); sp(.012, -.03, .18, .07, k); sp(.012, .03, .18, .07, k); for (const s of [-1, 1]) { sp(.038, s * .11, .03, .02).scale.set(1, 1.5, 1); sp(.042, s * .06, -.12, .03); } g.scale.setScalar(1.3); return g; })();
-const THROW_GEO = { clipboard: clipboardGeo, scalpel: scalpelGeo, bedpan: bedpanGeo, teddy: teddyGeo, pipe: pipeGeo, violin: violinGeo, hammer: hammerGeo, agal: agalGeo, slipper: slipperGeo, pistol: pistolGeo, syringe: syringeGeo, briefcase: briefcaseGeo, helmet: helmetGeo, arm: armGeo, fork: forkGeo, pan: panGeo, bag: bagGeo, box: boxGeo, bucket: bucketGeo, scissors: scissorsGeo };
+const laptopGeo = (() => { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0x1a1c20, metalness: .6, roughness: .35 }); const b = new THREE.Mesh(new THREE.BoxGeometry(.34, .02, .24), m); g.add(b); const l = new THREE.Mesh(new THREE.BoxGeometry(.34, .23, .015), m); l.position.set(0, .11, -.12); l.rotation.x = -.35; g.add(l); const sc = new THREE.Mesh(new THREE.PlaneGeometry(.3, .19), new THREE.MeshBasicMaterial({ color: 0x3a8fd0 })); sc.position.set(0, .11, -.11); sc.rotation.x = -.35; g.add(sc); return g; })();
+const mugGeo = (() => { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: .4 }); g.add(new THREE.Mesh(new THREE.CylinderGeometry(.055, .05, .11, 14), m)); const h = new THREE.Mesh(new THREE.TorusGeometry(.035, .01, 6, 12), m); h.position.x = .065; g.add(h); return g; })();
+const phoneGeo = (() => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(.08, .16, .01), new THREE.MeshStandardMaterial({ color: 0x111111, metalness: .5, roughness: .3 }))); const sc = new THREE.Mesh(new THREE.PlaneGeometry(.07, .14), new THREE.MeshBasicMaterial({ color: 0x2e5e8a })); sc.position.z = .006; g.add(sc); return g; })();
+const THROW_GEO = { laptop: laptopGeo, mug: mugGeo, phone: phoneGeo, clipboard: clipboardGeo, scalpel: scalpelGeo, bedpan: bedpanGeo, teddy: teddyGeo, pipe: pipeGeo, violin: violinGeo, hammer: hammerGeo, agal: agalGeo, slipper: slipperGeo, pistol: pistolGeo, syringe: syringeGeo, briefcase: briefcaseGeo, helmet: helmetGeo, arm: armGeo, fork: forkGeo, pan: panGeo, bag: bagGeo, box: boxGeo, bucket: bucketGeo, scissors: scissorsGeo };
 function throwAt(z) {
   const o = (THROW_GEO[z.t.throws] || bagGeo).clone();
   const from = z.pos.clone(); from.y += 1.5; const to = player.pos.clone(); to.y += 1.3; to.add(new THREE.Vector3(rnd(-.5, .5), 0, rnd(-.5, .5)));
@@ -1084,7 +1336,7 @@ function spawnFire(p) {
 }
 function callHorde(z, n) {
   const types = normalTypes();
-  for (let i = 0; i < n; i++) { const off = new THREE.Vector3(rnd(-3, 3), 0, rnd(-3, 3)); const p = z.pos.clone().add(off); const [c, r] = cellOf(p.x, p.z); CF = z.f || 0; if (solid(c, r) || isStair(c, r)) p.copy(z.pos); const nz = new Zombie(types[Math.floor(Math.random() * types.length)], p); nz.state = 'chase'; zombies.push(nz); }
+  for (let i = 0; i < n; i++) { const off = new THREE.Vector3(rnd(-3, 3), 0, rnd(-3, 3)); const p = z.pos.clone().add(off); const [c, r] = cellOf(p.x, p.z); CF = z.f || 0; if (solid(c, r) || isStair(c, r, z.f || 0)) p.copy(z.pos); const nz = new Zombie(types[Math.floor(Math.random() * types.length)], p); nz.state = 'chase'; zombies.push(nz); }
   updateHud();
 }
 let toxicT = 0;
@@ -1304,8 +1556,8 @@ function spawnPoint() {
   buildFlow();
   const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
   const cand = []; let wsum = 0; const N = ROWS * COLS;
-  for (let f = 0; f < (MAP2 ? 2 : 1); f++) for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++) {
-    if (solidF(c, r, f) || isStair(c, r) || flow[f * N + r * COLS + c] >= 1e9) continue;
+  for (let f = 0; f < NFL(); f++) for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++) {
+    if (solidF(c, r, f) || isStair(c, r, f) || flow[f * N + r * COLS + c] >= 1e9) continue;
     const p = centerOf(c, r); p.y = f * FL; const d = p.clone().sub(player.pos); const dy = Math.abs(d.y); d.y = 0; const dist = d.length();
     if (dist + dy < 12 || dist > 28) continue;
     const dot = d.normalize().dot(fwd); // 1 = in front
@@ -1363,7 +1615,7 @@ function dropZombie(type) {
   return true;
 }
 function updateDrops(dt) { for (let i = pendingDrops.length - 1; i >= 0; i--) { const d = pendingDrops[i]; d.t -= dt; if (d.t <= 0) { pendingDrops.splice(i, 1); if (!dropZombie(d.type)) { const z = new Zombie(d.type, spawnPoint()); z.state = 'chase'; zombies.push(z); } } } }
-const normalTypes = () => { const t = Object.keys(ZTYPES).filter(k => !ZTYPES[k].special && assets.z[k] && (!ZTYPES[k].hosp || LEVEL === 'hospital')); if (LEVEL === 'hospital') for (const k of ['nurse', 'doctor', 'surgeon', 'patient']) if (assets.z[k]) t.push(k, k, k); return t; };
+const normalTypes = () => { const t = Object.keys(ZTYPES).filter(k => !ZTYPES[k].special && assets.z[k] && (!ZTYPES[k].hosp || LEVEL === 'hospital') && (!ZTYPES[k].office || LEVEL === 'office')); if (LEVEL === 'office') for (const k of ['businessman', 'manager', 'officegirl', 'businessman', 'officegirl']) if (assets.z[k]) t.push(k, k, k); if (LEVEL === 'hospital') for (const k of ['nurse', 'doctor', 'surgeon', 'patient']) if (assets.z[k]) t.push(k, k, k); return t; };
 const SPECIAL_ORDER = ['bloater', 'burner', 'screamer', 'brute'];
 
 const ammoBoxes = [];
@@ -1391,7 +1643,7 @@ function updateAmmoBoxes(dt) {
     if (player.alive && Math.hypot(a.p.x - player.pos.x, a.p.z - player.pos.z) < 1.3 && Math.abs(a.p.y - player.pos.y) < 2) { scene.remove(a.g); ammoBoxes.splice(i, 1); for (let j = 0; j < WEAPONS.length; j++) reserve[j] += WEAPONS[j].mag * (j === weaponIdx ? 2 : 1); say('+ذخيرة', 1.2); sfxReload(WEAPONS[weaponIdx]); updateAmmo(); if (!ammo[weaponIdx]) startReload(); } }
 }
 function nextWave() {
-  wave++; spawnQueue = Math.min(30, 4 + wave * 3 + (LEVEL === 'hospital' ? 2 : 0)); spawnT = 0.5;
+  wave++; spawnQueue = Math.min(30, 4 + wave * 3 + (LEVEL === 'office' ? 3 : LEVEL === 'hospital' ? 2 : 0)); spawnT = 0.5;
   specialQueue = [];
   if (wave >= 2) specialQueue.push(SPECIAL_ORDER[(wave - 2) % 4]);
   for (let i = 0; i < Math.floor(wave / 4); i++) specialQueue.push(SPECIAL_ORDER[Math.floor(Math.random() * 4)]);
