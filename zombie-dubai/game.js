@@ -108,6 +108,9 @@ const ZTYPES = {
   moroccan: { file: 'moroccan.glb', hp: 100, walk: 1.0, run: 2.8, h: 1.76, throws: 'slipper', jumpy: 0.4 },
   security: { file: 'security.glb', hp: 140, walk: 1.0, run: 2.7, h: 1.85, throws: 'pistol', jumpy: 0.25 },
   chef: { file: 'chef.glb', hp: 130, walk: 1.0, run: 2.6, h: 1.78, throws: 'pan', jumpy: 0.25 },
+  doctor: { file: 'doctor.glb', hp: 110, walk: 1.05, run: 2.8, h: 1.78, throws: 'clipboard', jumpy: 0.35, hosp: true },
+  surgeon: { file: 'surgeon.glb', hp: 120, walk: 1.15, run: 3.0, h: 1.78, throws: 'scalpel', jumpy: 0.5, hosp: true },
+  patient: { file: 'patient.glb', hp: 90, walk: 0.95, run: 2.7, h: 1.72, throws: 'bedpan', jumpy: 0.4, hosp: true },
   shopper: { file: 'shopper.glb', hp: 100, walk: 1.1, run: 2.9, h: 1.75, throws: 'teddy', jumpy: 0.45 },
   plumber: { file: 'plumber.glb', hp: 120, walk: 1.0, run: 2.7, h: 1.76, throws: 'pipe', jumpy: 0.35 },
   carpenter: { file: 'carpenter.glb', hp: 115, walk: 1.05, run: 2.8, h: 1.72, throws: 'hammer', jumpy: 0.4 },
@@ -705,11 +708,11 @@ let loadReady = false;
 function setProg() { if (loadReady) return; const got = Object.values(prog).reduce((a, b) => a + b, 0); const pct = Math.min(99, got / 20e6 * 100); document.querySelector('#bar i').style.width = pct + '%'; document.getElementById('load').textContent = `جاري التحميل… ${Math.round(pct)}%`; }
 const BLOBS = { 'w2_smg.glb': '9c5b899c9afae3e836cf293c0a30bf68', 'w3_shotgun.glb': '75dea2586158d6100c62817784d2335f', 'w4_rifle.glb': '34d1fa2b6dc832697adefee62b2c923e', 'w5_minigun.glb': '9e1edd86fecf21c4ed29493dc8d36498',
   'screamer.glb': 'b4f75878e6b29bcdabc27ef583ada8a1', 'burner.glb': '4b138391385504f0010ad5be680116df', 'bloater.glb': '700fdbe969c8a04e6a68377c9ab27d2e', 'brute.glb': 'f6d1762cb6dba8acfe135585b5e45724',
-  'delivery.glb': 'a66c5012873c71d2bdc30e7dd45b092e', 'barber.glb': '2479e23ff5faac7da7b94c37cd39a863', 'cleaner.glb': 'ccf06a14945f0a6714f1eaa6bbac64f4', 'emirati_w.glb': '1d82a97ad49661582726083dd21cee0e',
+  'delivery.glb': 'a66c5012873c71d2bdc30e7dd45b092e', 'barber.glb': '2479e23ff5faac7da7b94c37cd39a863', 'cleaner.glb': 'ccf06a14945f0a6714f1eaa6bbac64f4', 'emirati_w.glb': 'e387c8fc57fa611c9be43cddc221d2cf',
   'armless.glb': 'de0faf620e1cdb5e3438607a1a4cd968', 'gardener.glb': '287ecc58ac9fb44296ac6f2c7c3765cd',
   'engineer.glb': 'd1c8ed801fab7ca73e6721959bf0d420', 'accountant.glb': 'd4debb7999cc8f429ddeca8168fe33c3', 'nurse.glb': 'd39cb0d95443795b10062263f9ea3a30',
   'emirati_m.glb': '659b69818c3a7b190a5928a5c2d07710', 'moroccan.glb': 'c8db4106ee95d1d668bbee2762af4dec', 'security.glb': 'ae7f46dc6e41ff363364226f0e73f1c0', 'chef.glb': '1541c425af4dcace09b5e182a1329333',
-  'carpenter.glb': '9ed8ca21873df19268f72f28e117b7cc', 'violinist.glb': '503790ab7d83a8a861321b73757e58fb', 'plumber.glb': 'd92c9172a9d4e2d7acc536a6307d0bc0', 'shopper.glb': '270ff9b8b632fa92957c899cc709ed0d' };
+  'carpenter.glb': '9ed8ca21873df19268f72f28e117b7cc', 'violinist.glb': '503790ab7d83a8a861321b73757e58fb', 'plumber.glb': 'd92c9172a9d4e2d7acc536a6307d0bc0', 'doctor.glb': '226534264bd4302b7bac627a8fea545b', 'surgeon.glb': '384aa873ccff09be97c451f23b321795', 'patient.glb': '5982e329e2832435ec4ff599c544bbf5', 'shopper.glb': '270ff9b8b632fa92957c899cc709ed0d' };
 const LOCAL = /github\.io$|^localhost$|^127\./.test(location.hostname) || location.protocol === 'file:';
 const urlOf = f => (!LOCAL && BLOBS[f]) ? '/_blob/' + BLOBS[f] : 'models/' + f;
 function loadOnce(f, ms) {
@@ -1042,8 +1045,17 @@ const pistolGeo = (() => { const g = new THREE.Group(); const m = new THREE.Mesh
 const hammerGeo = (() => { const g = new THREE.Group(); const h = new THREE.Mesh(new THREE.CylinderGeometry(.018, .022, .34, 8), new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: .8 })); h.rotation.x = Math.PI / 2; g.add(h); const head = new THREE.Mesh(new THREE.BoxGeometry(.04, .045, .16), new THREE.MeshStandardMaterial({ color: 0x555a60, metalness: .8, roughness: .35 })); head.rotation.y = Math.PI / 2; head.position.z = .17; g.add(head); return g; })();
 const violinGeo = (() => { const g = new THREE.Group(); const wood = new THREE.MeshStandardMaterial({ color: 0x7a3b14, roughness: .45 }); const body = new THREE.Mesh(new THREE.SphereGeometry(.12, 14, 10), wood); body.scale.set(1, .35, 1.6); g.add(body); const neck = new THREE.Mesh(new THREE.BoxGeometry(.03, .02, .28), new THREE.MeshStandardMaterial({ color: 0x1a1a1a })); neck.position.z = .3; g.add(neck); const scroll = new THREE.Mesh(new THREE.SphereGeometry(.025, 8, 6), wood); scroll.position.z = .45; g.add(scroll); return g; })();
 const pipeGeo = (() => { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0x7a3a22, metalness: .7, roughness: .55 }); const p = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .6, 10), m); p.rotation.x = Math.PI / 2; g.add(p); for (const z of [-.3, .3]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.048, .048, .07, 10), m); c.rotation.x = Math.PI / 2; c.position.z = z; g.add(c); } return g; })();
+const clipboardGeo = (() => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(.24, .32, .015), new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: .7 })); g.add(b);
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(.2, .26), new THREE.MeshStandardMaterial({ color: 0xeeeae0, roughness: 1 })); p.position.z = .009; p.position.y = -.01; g.add(p);
+  const c = new THREE.Mesh(new THREE.BoxGeometry(.1, .03, .03), new THREE.MeshStandardMaterial({ color: 0xb8bcc0, metalness: .9, roughness: .3 })); c.position.y = .15; g.add(c); g.scale.setScalar(1.4); return g; })();
+const scalpelGeo = (() => { const g = new THREE.Group(); const steel = new THREE.MeshStandardMaterial({ color: 0xdfe4e8, metalness: 1, roughness: .15 });
+  const h = new THREE.Mesh(new THREE.BoxGeometry(.016, .14, .008), steel); g.add(h); const bl = new THREE.Mesh(new THREE.ConeGeometry(.018, .07, 3), steel); bl.position.y = .105; bl.scale.z = .25; g.add(bl);
+  const bd = new THREE.Mesh(new THREE.BoxGeometry(.02, .04, .009), new THREE.MeshStandardMaterial({ color: 0x8a0010, roughness: .3 })); bd.position.y = .09; g.add(bd); g.scale.setScalar(2.2); return g; })();
+const bedpanGeo = (() => { const g = new THREE.Group(); const steel = new THREE.MeshStandardMaterial({ color: 0xc9ced2, metalness: .95, roughness: .25, side: THREE.DoubleSide });
+  const pan = new THREE.Mesh(new THREE.CylinderGeometry(.22, .18, .07, 24, 1, true), steel); g.add(pan); const bot = new THREE.Mesh(new THREE.CircleGeometry(.18, 24), steel); bot.rotation.x = -Math.PI / 2; bot.position.y = -.035; g.add(bot);
+  const hd = new THREE.Mesh(new THREE.BoxGeometry(.05, .03, .2), steel); hd.position.set(0, 0, .28); g.add(hd); g.scale.setScalar(1.3); return g; })();
 const teddyGeo = (() => { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 1 }), d = new THREE.MeshStandardMaterial({ color: 0xc9a07a, roughness: 1 }), k = new THREE.MeshBasicMaterial({ color: 0x111111 }); const sp = (r, x, y, z, mat = m) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), mat); o.position.set(x, y, z); g.add(o); return o; }; sp(.11, 0, 0, 0).scale.set(1, 1.15, .85); sp(.08, 0, .16, 0); sp(.03, -.06, .23, 0); sp(.03, .06, .23, 0); sp(.035, 0, .14, .065, d); sp(.012, -.03, .18, .07, k); sp(.012, .03, .18, .07, k); for (const s of [-1, 1]) { sp(.038, s * .11, .03, .02).scale.set(1, 1.5, 1); sp(.042, s * .06, -.12, .03); } g.scale.setScalar(1.3); return g; })();
-const THROW_GEO = { teddy: teddyGeo, pipe: pipeGeo, violin: violinGeo, hammer: hammerGeo, agal: agalGeo, slipper: slipperGeo, pistol: pistolGeo, syringe: syringeGeo, briefcase: briefcaseGeo, helmet: helmetGeo, arm: armGeo, fork: forkGeo, pan: panGeo, bag: bagGeo, box: boxGeo, bucket: bucketGeo, scissors: scissorsGeo };
+const THROW_GEO = { clipboard: clipboardGeo, scalpel: scalpelGeo, bedpan: bedpanGeo, teddy: teddyGeo, pipe: pipeGeo, violin: violinGeo, hammer: hammerGeo, agal: agalGeo, slipper: slipperGeo, pistol: pistolGeo, syringe: syringeGeo, briefcase: briefcaseGeo, helmet: helmetGeo, arm: armGeo, fork: forkGeo, pan: panGeo, bag: bagGeo, box: boxGeo, bucket: bucketGeo, scissors: scissorsGeo };
 function throwAt(z) {
   const o = (THROW_GEO[z.t.throws] || bagGeo).clone();
   const from = z.pos.clone(); from.y += 1.5; const to = player.pos.clone(); to.y += 1.3; to.add(new THREE.Vector3(rnd(-.5, .5), 0, rnd(-.5, .5)));
@@ -1351,7 +1363,7 @@ function dropZombie(type) {
   return true;
 }
 function updateDrops(dt) { for (let i = pendingDrops.length - 1; i >= 0; i--) { const d = pendingDrops[i]; d.t -= dt; if (d.t <= 0) { pendingDrops.splice(i, 1); if (!dropZombie(d.type)) { const z = new Zombie(d.type, spawnPoint()); z.state = 'chase'; zombies.push(z); } } } }
-const normalTypes = () => { const t = Object.keys(ZTYPES).filter(k => !ZTYPES[k].special && assets.z[k]); if (LEVEL === 'hospital' && assets.z.nurse) t.push('nurse', 'nurse', 'nurse'); return t; };
+const normalTypes = () => { const t = Object.keys(ZTYPES).filter(k => !ZTYPES[k].special && assets.z[k] && (!ZTYPES[k].hosp || LEVEL === 'hospital')); if (LEVEL === 'hospital') for (const k of ['nurse', 'doctor', 'surgeon', 'patient']) if (assets.z[k]) t.push(k, k, k); return t; };
 const SPECIAL_ORDER = ['bloater', 'burner', 'screamer', 'brute'];
 
 const ammoBoxes = [];
