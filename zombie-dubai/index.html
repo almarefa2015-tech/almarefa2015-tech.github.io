@@ -19,55 +19,68 @@ canvas{display:block}
 </head>
 <body>
 <style>
-#menu{position:fixed;inset:0;z-index:20;overflow:hidden;background:linear-gradient(270deg,#050407 0%,#050407ee 30%,#05040799 52%,#05040722 75%,#05040755 100%)}
-#menu .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 30% 55%,transparent 30%,#000a 75%,#000 100%)}
-#menu .grain{position:absolute;inset:-50%;pointer-events:none;opacity:.13;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain .6s steps(4) infinite}
-#menu .scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000001f 2px 3px)}
-@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}100%{transform:translate(1%,3%)}}
-#menu .panel{position:absolute;top:0;bottom:0;right:0;width:min(46vw,560px);display:flex;flex-direction:column;justify-content:center;padding:0 clamp(24px,5vw,72px) 44px;gap:4px}
-#menu .tag{margin-top:24px;font:600 clamp(11px,1.4vw,14px) Oswald,sans-serif;letter-spacing:.55em;color:#ffd0f5;direction:ltr;text-align:right;text-shadow:0 0 4px #fff,0 0 10px #c13bff,0 0 22px #c13bff,0 0 40px #c13bff}
-#menu h1{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:clamp(44px,min(8.5vw,19vh),118px);line-height:1.05;white-space:nowrap;margin:4px 0 2px;color:#e7a6ff;text-shadow:0 0 2px #fff6,0 0 10px #c13bff,0 0 22px #c13bff,0 0 44px #c13bff,0 0 80px #c13bffaa;animation:neonP 7s infinite}
-#menu h1 span{color:#ff7d92;text-shadow:0 0 2px #fff6,0 0 10px #ff2a4d,0 0 22px #ff2a4d,0 0 44px #ff2a4d,0 0 80px #ff2a4daa;animation:neonR 5s infinite}
-@keyframes neonP{0%,88%,100%{opacity:1}89%{opacity:.35}90%{opacity:1}92%{opacity:.5}93%{opacity:1}}
-@keyframes neonR{0%,60%,100%{opacity:1}61%{opacity:.25}62%{opacity:.9}63%{opacity:.3}64%{opacity:1}}
-#menu .line{height:2px;width:150px;background:linear-gradient(270deg,#ff2a4d,#c13bff);box-shadow:0 0 8px #ff2a4d,0 0 16px #c13bff;margin:min(8px,1.5vh) 0 min(12px,2.5vh)}
-#menu .sub{font:600 clamp(12px,min(1.6vw,3.4vh),16px)/1.6 Cairo,sans-serif;color:#ffc9ea;text-shadow:0 0 6px #ff4fb0aa,0 0 14px #c13bff77;max-width:420px;margin-bottom:min(22px,4vh)}
-#menu button{font-family:Cairo,sans-serif;cursor:pointer;border:0;color:#fff;display:flex;align-items:center;justify-content:space-between;width:min(100%,340px);min-height:clamp(42px,11vh,54px);padding:0 22px;transition:transform .15s,background .2s,box-shadow .2s}
-#menu .primary{font-weight:900;font-size:19px;background:#ff2a4d14;border:2px solid #ff2a4d;border-radius:10px;color:#ff9aab;text-shadow:0 0 3px #fff8,0 0 10px #ff2a4d,0 0 20px #ff2a4d;box-shadow:0 0 8px #ff2a4d,0 0 22px #ff2a4d88,inset 0 0 14px #ff2a4d66}
-#menu .primary:not(:disabled):hover,#menu .primary:not(:disabled):active{transform:translateX(-4px);background:#ff2a4d2a;box-shadow:0 0 12px #ff2a4d,0 0 36px #ff2a4d,inset 0 0 20px #ff2a4d88}
-#menu .primary:disabled{border-color:#5a2a3a;color:#8a5a6a;text-shadow:none;box-shadow:none;background:#0006;cursor:default}
-#menu .primary i{font-style:normal;font-size:14px;opacity:.85}
-#menu .ghost{font-weight:600;font-size:15px;background:#c13bff12;border:2px solid #c13bff;border-radius:10px;margin-top:min(12px,2vh);color:#dca0ff;text-shadow:0 0 3px #fff8,0 0 10px #c13bff;box-shadow:0 0 8px #c13bff,0 0 20px #c13bff66,inset 0 0 12px #c13bff55}
-#menu .ghost:hover{background:#c13bff2a}
-#levels{display:flex;gap:10px;width:min(100%,340px);margin-bottom:min(12px,2.2vh)}
-#menu .lvl{flex:1;width:auto;white-space:nowrap;min-height:clamp(36px,9vh,44px);justify-content:center;gap:6px;font:700 15px Cairo,sans-serif;color:#b99acb;background:#0007;border:1.5px solid #4a2a5a;border-radius:8px;padding:0 10px;text-shadow:none}
-#menu .lvl em{font:600 10px Cairo,sans-serif;font-style:normal;color:#fff;background:#ff2a4d;border-radius:6px;padding:0 6px;box-shadow:0 0 8px #ff2a4d}
-#menu .lvl.on{color:#f3d4ff;border-color:#c13bff;background:#c13bff1c;text-shadow:0 0 3px #fff8,0 0 10px #c13bff;box-shadow:0 0 8px #c13bff,0 0 20px #c13bff66,inset 0 0 12px #c13bff44}
-#how{position:fixed;left:clamp(24px,5vw,72px);top:50%;transform:translateY(-50%);margin:0;width:min(40vw,360px);font:600 13px/1.9 Cairo,sans-serif;color:#ffd6f0;background:#0a0410cc;border:2px solid #c13bff;border-radius:12px;box-shadow:0 0 10px #c13bff,0 0 26px #c13bff66,inset 0 0 14px #c13bff44;padding:12px 18px;text-shadow:0 0 6px #ff4fb066}
-#how b{color:#fff;text-shadow:0 0 4px #fff,0 0 10px #ff2a4d}
-#menu .foot{position:absolute;left:0;right:0;bottom:0;padding:0 clamp(24px,5vw,72px) max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:16px;direction:rtl}
-#load{font:600 12px Cairo,sans-serif;color:#ffc9ea;text-shadow:0 0 6px #ff4fb0,0 0 12px #c13bff;white-space:nowrap;min-width:150px}
-#bar{flex:1;height:3px;background:#ffffff12;overflow:hidden}
-#bar i{display:block;height:100%;width:0;background:linear-gradient(270deg,#ff2a4d,#c13bff);box-shadow:0 0 8px #ff2a4d,0 0 16px #c13bff;transition:width .3s}
-#menu .ver{font:500 11px Oswald,sans-serif;letter-spacing:.2em;color:#d9a8ff;text-shadow:0 0 6px #c13bff;direction:ltr}
-#err{position:absolute;bottom:40px;left:clamp(24px,5vw,72px);right:clamp(24px,5vw,72px);font-size:12px;color:#ff8a8a;direction:ltr;white-space:pre-wrap}
-@media (max-width:700px),(orientation:portrait){#menu .panel{width:100%;left:0}#menu{background:linear-gradient(0deg,#050407 0%,#050407dd 45%,#05040755 100%)}}
+#menu{position:fixed;inset:0;z-index:20;overflow:hidden;background:radial-gradient(ellipse 75% 70% at 50% 45%,#0b2a8ae6 0%,#061a63ee 45%,#030b33f7 100%)}
+#menu .waves{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#menu .wl{animation:wv 14s ease-in-out infinite alternate}
+#menu .wr{animation:wv 17s ease-in-out infinite alternate-reverse}
+@keyframes wv{from{transform:translate(0,0)}to{transform:translate(-18px,12px)}}
+#menu .panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2vh 6vw 6vh;gap:0}
+#menu h1{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:clamp(46px,min(10vw,22vh),150px);line-height:1;white-space:nowrap;color:#f6f9ff;margin:0 0 min(20px,3.4vh);filter:drop-shadow(0 2px 0 #9fbbe8) drop-shadow(0 4px 0 #3c78d8) drop-shadow(0 7px 0 #1f56b8) drop-shadow(0 12px 18px #0008) drop-shadow(0 0 26px #5b9dff88)}
+#menu .sub{font:600 clamp(13px,min(2vw,4vh),22px)/1.6 Cairo,sans-serif;color:#e8f0ff;text-shadow:0 2px 8px #0008;max-width:min(92vw,760px);margin-bottom:min(18px,3vh)}
+#levels{display:flex;gap:10px;justify-content:center;margin-bottom:min(14px,2.4vh)}
+#menu button{font-family:Cairo,sans-serif;cursor:pointer;border:0;display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .2s,background .2s}
+#menu .lvl{gap:6px;min-height:clamp(34px,8.5vh,42px);padding:0 18px;font:700 clamp(13px,1.6vw,15px) Cairo,sans-serif;color:#cfe0ff;background:#0a2c8a88;border:1.5px solid #3f7be0aa;border-radius:999px;white-space:nowrap}
+#menu .lvl.on{color:#0b2363;background:linear-gradient(180deg,#ffffff,#d7e5fb);border-color:#fff;box-shadow:0 0 16px #8fc0ffaa}
+#menu .lvl em{font:700 10px Cairo,sans-serif;font-style:normal;color:#fff;background:#2f7bff;border-radius:999px;padding:0 7px;box-shadow:0 0 8px #5aa2ff}
+#menu .lvl.on em{background:#1f56b8}
+#loadwrap{width:min(62vw,560px);margin-bottom:min(18px,3vh)}
+#load{font:600 clamp(12px,min(1.7vw,3.6vh),17px) Cairo,sans-serif;color:#cfdcf5;margin-bottom:min(10px,1.6vh)}
+#bar{height:clamp(12px,2.6vh,18px);border-radius:999px;background:#05123f;border:1.5px solid #2c5bb8;box-shadow:inset 0 2px 6px #000a,0 0 12px #2f6fe055;padding:2px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(180deg,#e6f2ff 0%,#9cc9ff 50%,#6aaeff 100%);box-shadow:0 0 12px #8fc4ff,0 0 24px #5aa2ff99;transition:width .3s}
+#menu .primary{min-width:min(44vw,260px);min-height:clamp(46px,12vh,66px);padding:0 46px;border-radius:999px;font:900 clamp(20px,min(2.6vw,5vh),28px) Cairo,sans-serif;color:#0b2363;background:linear-gradient(180deg,#ffffff 0%,#f3f7ff 45%,#d4e0f5 100%);box-shadow:inset 0 3px 0 #fff,inset 0 -5px 10px #9fb6dd,0 6px 0 #8ea6cf,0 10px 22px #000a,0 0 26px #7fb4ff66}
+#menu .primary:not(:disabled):active{transform:translateY(3px);box-shadow:inset 0 3px 0 #fff,inset 0 -4px 8px #9fb6dd,0 3px 0 #8ea6cf,0 6px 14px #000a}
+#menu .primary:disabled{color:#5d6f95;background:linear-gradient(180deg,#c9d4e8,#aab8d3);box-shadow:0 4px 0 #6f84ab,0 8px 18px #0008;cursor:default}
+#menu .primary i{display:none}
+#menu .ghost{margin-top:min(12px,2vh);font:600 13px Cairo,sans-serif;color:#b9cdf0;background:none;padding:4px 10px;text-decoration:underline;text-underline-offset:4px}
+#menu .hint{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));font:600 clamp(11px,min(1.5vw,3.2vh),15px) Cairo,sans-serif;color:#b9cdf0cc;text-align:center;padding:0 16px}
+#menu .ver{position:absolute;left:16px;bottom:max(14px,env(safe-area-inset-bottom));font:500 11px Oswald,sans-serif;letter-spacing:.2em;color:#8fb2ec;direction:ltr}
+#how{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;width:min(86vw,420px);font:600 13px/1.9 Cairo,sans-serif;color:#e8f0ff;background:#061a63f2;border:1.5px solid #5aa2ff;border-radius:16px;box-shadow:0 0 24px #2f6fe088,0 12px 30px #000a;padding:14px 20px;text-align:right}
+#how b{color:#9cc9ff}
+#err{position:absolute;bottom:40px;left:16px;right:16px;font-size:12px;color:#ff9a9a;direction:ltr;white-space:pre-wrap;text-align:center}
+@media (max-height:420px){#menu .ghost{display:none}#menu .hint{display:none}}
 </style>
-<svg width="0" height="0" style="position:absolute"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter></svg>
 <div id="menu">
-<div class="vig"></div><div class="scan"></div><div class="grain"></div>
+<svg class="waves" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+<linearGradient id="wg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f8cff" stop-opacity=".95"/><stop offset=".45" stop-color="#1546b8" stop-opacity=".8"/><stop offset="1" stop-color="#061a5c" stop-opacity="0"/></linearGradient>
+<linearGradient id="wg2" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#5aa2ff" stop-opacity=".9"/><stop offset=".5" stop-color="#1a4fc4" stop-opacity=".7"/><stop offset="1" stop-color="#061a5c" stop-opacity="0"/></linearGradient>
+<linearGradient id="hl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#cfe3ff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="wb"><feGaussianBlur stdDeviation="6"/></filter><filter id="hb"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+<g class="wl">
+<path d="M-60 120 C 180 40, 320 260, 560 230 S 760 40, 520 -40 L -60 -40 Z" fill="url(#wg1)" filter="url(#wb)"/>
+<path d="M-60 330 C 160 250, 300 420, 470 360 S 640 120, 380 60 C 200 20, 60 160, -60 140 Z" fill="url(#wg1)" opacity=".75" filter="url(#wb)"/>
+<path d="M-60 620 C 180 520, 380 700, 620 640 S 820 520, 760 470 C 520 560, 260 470, -60 520 Z" fill="url(#wg1)" opacity=".7" filter="url(#wb)"/>
+<path d="M-60 800 C 220 700, 420 900, 700 860 L 700 960 L -60 960 Z" fill="url(#wg1)" opacity=".55" filter="url(#wb)"/>
+<path d="M-40 136 C 180 60, 330 270, 560 238" stroke="url(#hl)" stroke-width="3" fill="none" filter="url(#hb)"/>
+<path d="M-40 345 C 160 262, 300 430, 470 368" stroke="url(#hl)" stroke-width="2.5" fill="none" filter="url(#hb)"/>
+<path d="M-40 632 C 180 532, 380 712, 620 650" stroke="url(#hl)" stroke-width="2.5" fill="none" filter="url(#hb)"/></g>
+<g class="wr">
+<path d="M1660 560 C 1420 640, 1260 470, 1040 560 S 900 820, 1160 900 L 1660 960 Z" fill="url(#wg2)" filter="url(#wb)"/>
+<path d="M1660 760 C 1440 820, 1250 700, 1000 790 S 900 960, 900 960 L 1660 960 Z" fill="url(#wg2)" opacity=".8" filter="url(#wb)"/>
+<path d="M1660 300 C 1500 380, 1380 300, 1300 380 S 1420 520, 1660 470 Z" fill="url(#wg2)" opacity=".45" filter="url(#wb)"/>
+<path d="M1640 572 C 1420 650, 1262 482, 1042 572" stroke="url(#hl)" stroke-width="3" fill="none" filter="url(#hb)"/>
+<path d="M1640 772 C 1440 832, 1252 712, 1002 802" stroke="url(#hl)" stroke-width="2.5" fill="none" filter="url(#hb)"/></g></svg>
 <div class="panel">
-<div class="tag">ZOMBIE&nbsp;DUBAI</div>
-<h1>زومبي <span>دبي</span></h1>
-<div class="line"></div>
+<h1>زومبي دبي</h1>
 <p class="sub">المول اتملى زومبي. لف في المحلات وخلّص عليهم قبل ما يعضّوك.</p>
 <div id="levels"><button class="lvl" data-l="mall" type="button">المول</button><button class="lvl" data-l="hospital" type="button">المستشفى</button><button class="lvl" data-l="office" type="button">المكاتب <em>جديد</em></button></div>
-<button id="start" class="primary" disabled><span>ابدأ اللعب</span><i>◀</i></button>
-<button id="howBtn" class="ghost" type="button"><span>طريقة اللعب</span><i style="font-style:normal">؟</i></button>
-<div id="how" hidden><b>الشمال:</b> اسحب عشان تمشي<br><b>اليمين:</b> اسحب عشان تلف وتبص<br><b>الضرب:</b> السلاح بيضرب لوحده لما المؤشر يمسك زومبي<br><b>↻ خزنة:</b> تغيير الخزنة · <b>✚</b> صحة · <b>علبة الذخيرة</b> رصاص</div>
+<div id="loadwrap"><div id="load">بيحمّل المحرك…</div><div id="bar"><i></i></div></div>
+<button id="start" class="primary" disabled><span>ابدأ</span><i>◀</i></button>
+<button id="howBtn" class="ghost" type="button"><span>طريقة اللعب</span></button>
 </div>
+<div id="how" hidden><b>الشمال:</b> اسحب عشان تمشي<br><b>اليمين:</b> اسحب عشان تلف وتبص<br><b>الضرب:</b> السلاح بيضرب لوحده لما المؤشر يمسك زومبي<br><b>↻ خزنة:</b> تغيير الخزنة · <b>✚</b> صحة · <b>علبة الذخيرة</b> رصاص زيادة<br><b>السلم:</b> امشي عليه عشان تطلع الدور اللي فوق</div>
 <div id="err"></div>
-<div class="foot"><div id="load">بيحمّل المحرك…</div><div id="bar"><i></i></div><div class="ver">v1.0</div></div>
+<div class="hint">الشمال: امشي · اليمين: اسحب عشان تلف · السلاح بيضرب لوحده لما المؤشر يمسك زومبي</div>
+<div class="ver">v1.0</div>
 </div>
 
 <style>
@@ -90,10 +103,10 @@ canvas{display:block}
 #joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#ffffff55}
 #rot{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:#07060cee;text-align:center;font-size:20px;padding:24px}
 @media (orientation:portrait) and (max-width:700px){#rot.on{display:grid}}
-#over{position:fixed;inset:0;z-index:25;display:none;place-items:center;background:radial-gradient(ellipse,#3a0006cc,#000e);text-align:center}
-#over h2{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:clamp(48px,10vw,96px);color:#ff7d92;text-shadow:0 0 2px #fff6,0 0 12px #ff2a4d,0 0 28px #ff2a4d,0 0 60px #ff2a4d;animation:neonR 5s infinite;margin-bottom:8px}
-.btn{font:900 18px Cairo,sans-serif;color:#ffe3e8;background:#ff2a4d14;border:2px solid #ff2a4d;border-radius:10px;text-shadow:0 0 4px #fff,0 0 10px #ff2a4d;box-shadow:0 0 8px #ff2a4d,0 0 22px #ff2a4d88,inset 0 0 14px #ff2a4d66;padding:12px 44px;min-height:52px;cursor:pointer}
-#over p{margin-bottom:18px;color:#ffc9ea;text-shadow:0 0 6px #ff4fb0,0 0 14px #c13bff}
+#over{position:fixed;inset:0;z-index:25;display:none;place-items:center;background:radial-gradient(ellipse 75% 70% at 50% 45%,#3a0a1ee0 0%,#0a1650f0 60%,#030b33fa 100%);text-align:center}
+#over h2{font-family:Lalezar,Cairo,sans-serif;font-weight:400;font-size:clamp(48px,10vw,104px);color:#fff;margin-bottom:8px;filter:drop-shadow(0 3px 0 #d84a5a) drop-shadow(0 6px 0 #8a1c2c) drop-shadow(0 10px 18px #000a)}
+.btn{font:900 19px Cairo,sans-serif;color:#0b2363;background:linear-gradient(180deg,#ffffff 0%,#f3f7ff 45%,#d4e0f5 100%);border:0;border-radius:999px;box-shadow:inset 0 3px 0 #fff,inset 0 -5px 10px #9fb6dd,0 5px 0 #8ea6cf,0 9px 20px #000a;padding:12px 44px;min-height:52px;cursor:pointer}
+#over p{margin-bottom:22px;color:#e8f0ff;font-size:17px;text-shadow:0 2px 8px #000a}
 </style>
 <canvas id="c"></canvas>
 <canvas id="blood"></canvas>
@@ -108,7 +121,7 @@ canvas{display:block}
   <button id="rbtn">↻ خزنة</button>
 </div>
 <div id="rot">لف الموبايل بالعرض عشان تلعب أحسن</div>
-<div id="over"><div><h2>اتعضّيت!</h2><p id="overtxt"></p><button class="btn" id="revive" style="display:none;margin-left:10px;border-color:#c13bff;background:#c13bff14;text-shadow:0 0 4px #fff,0 0 10px #c13bff;box-shadow:0 0 8px #c13bff,0 0 22px #c13bff88,inset 0 0 14px #c13bff66">🎬 اتفرّج على إعلان وكمّل</button><button class="btn" id="again">العب تاني</button><div id="rate" style="display:none;margin-top:18px"><div style="font-size:30px;color:#ffc83d;letter-spacing:4px">★★★★★</div><p>قيّمنا في جوجل إذا أعجبتك اللعبة</p><a class="btn" id="ratebtn" href="https://play.google.com/store/apps/details?id=com.nilesafe.zombiedubai" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">قيّم اللعبة</a></div></div></div>
+<div id="over"><div><h2>اتعضّيت!</h2><p id="overtxt"></p><button class="btn" id="revive" style="display:none;margin-left:12px;color:#fff;background:linear-gradient(180deg,#5aa2ff,#1f56b8);box-shadow:inset 0 3px 0 #9cc9ff,0 5px 0 #0f347a,0 9px 20px #000a">🎬 اتفرّج على إعلان وكمّل</button><button class="btn" id="again">العب تاني</button><div id="rate" style="display:none;margin-top:18px"><div style="font-size:30px;color:#ffc83d;letter-spacing:4px">★★★★★</div><p>قيّمنا في جوجل إذا أعجبتك اللعبة</p><a class="btn" id="ratebtn" href="https://play.google.com/store/apps/details?id=com.nilesafe.zombiedubai" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">قيّم اللعبة</a></div></div></div>
 
 <script>
 window.__err=function(m){var e=document.getElementById('err');if(e)e.textContent+=m+'\n';};
